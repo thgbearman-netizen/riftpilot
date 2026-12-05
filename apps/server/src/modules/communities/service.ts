@@ -4,6 +4,7 @@ import type { DatabaseHandle } from '../../db/client.ts'
 import { channels, communities, communityMembers, conversations } from '../../db/schema.ts'
 import { badRequest, forbidden, notFound, conflict } from '../../lib/errors.ts'
 import { nextSnowflake } from '../../lib/snowflake.ts'
+import type { PermissionService } from '../../lib/permission-service.ts'
 import { createOpaqueToken, sha256, slugify, uuid } from '../../lib/crypto.ts'
 import type { RealtimeService } from '../../lib/realtime.ts'
 import type { ConversationService } from '../conversations/service.ts'
@@ -51,6 +52,7 @@ export class CommunityService {
     private readonly email: EmailService,
     private readonly config: AppConfig,
     private readonly redis: RedisService,
+    private readonly permissions: PermissionService,
   ) {}
 
   private get db() {
@@ -141,7 +143,8 @@ export class CommunityService {
   private async requireMember(userId: string, communityId: string, requireAdmin = false): Promise<'owner' | 'admin' | 'member'> {
     const role = await this.getRole(userId, communityId)
     if (!role) throw forbidden('You are not a member of this community.', 'not_community_member')
-    if (requireAdmin && role !== 'owner' && role !== 'admin') throw forbidden('Community admin permission required.', 'community_admin_required')
+    const permission = requireAdmin ? 'MANAGE_CHANNELS' : 'VIEW_CHANNEL'
+    if (!(await this.permissions.canCommunity(userId, communityId, permission))) throw forbidden('You do not have permission for this action.', 'community_permission_required')
     return role
   }
 

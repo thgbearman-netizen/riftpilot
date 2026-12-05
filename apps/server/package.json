@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "start": "tsx src/index.ts",
-    "build": "tsup src/index.ts --format esm --platform node --target node22 --sourcemap --clean --external pg --external ioredis",
+    "build": "tsup",
     "start:prod": "node dist/index.js",
     "migrate": "tsx src/db/migrate.ts",
     "backfill:snowflakes": "tsx scripts/backfill-snowflakes.ts",

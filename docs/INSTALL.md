@@ -18,7 +18,7 @@ RiftPilot has two parts: the desktop client and the local API. The client requir
    ```bash
    pnpm --filter @riftpilot/server migrate
    pnpm --filter @riftpilot/server start
-   curl -sS http://127.0.0.1:8787/health
+   curl -sS https://api-production-ced1b700.up.railway.app/health
    ```
 5. Install the app:
    - Download from [GitHub Releases](https://github.com/thgbearman-netizen/riftpilot/releases/tag/v0.3.0).
@@ -32,7 +32,7 @@ RiftPilot has two parts: the desktop client and the local API. The client requir
 Register exactly:
 
 ```text
-http://127.0.0.1:8787/v1/auth/google/callback
+https://api-production-ced1b700.up.railway.app/v1/auth/google/callback
 ```
 
 The loopback callback on a random local port is internal. The desktop also supports `riftpilot://auth/callback`.

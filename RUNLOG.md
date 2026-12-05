@@ -119,6 +119,8 @@ All commands below were executed from `/Users/abd/riftpilot`.
 | 2026-12-05 | GitHub Actions release v0.3.0 | PASS — test, macOS arm64/x64, Windows x64, and GitHub Release all succeeded; DMG/ZIP/EXE assets published at the v0.3.0 release |
 | 2026-12-05 | README and install docs | PASS — README rewritten with generated PNG/GIF assets, architecture, quick start, invite signup, and release links; macOS/Windows install guide added |
 
+| 2026-12-05 | Railway deployment | PASS — API live at https://api-production-ced1b700.up.railway.app; Postgres/Redis healthy; Google configured; `/health` 200; desktop app-config points to hosted API; Google production callback still needs Console registration |
+
 ## Deployment facts
 
 - Firebase Hosting serves the public project/status page. It does not run the Fastify API.

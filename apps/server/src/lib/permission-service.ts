@@ -41,6 +41,28 @@ export class PermissionService {
     })
   }
 
+  async forCommunity(userId: string, communityId: string): Promise<bigint> {
+    const context = await this.database.pool.query<{ role: string | null; member_permissions: string | null }>(
+      'SELECT role, permissions::text AS member_permissions FROM community_members WHERE community_id = $1 AND user_id = $2',
+      [communityId, userId],
+    )
+    const row = context.rows[0]
+    if (!row || !row.role) return 0n
+    if (row.role === 'owner' || row.role === 'admin') return resolvePermissions({ role: row.role as PermissionRole })
+    const roles = await this.database.pool.query<{ permissions: string }>(
+      'SELECT r.permissions::text AS permissions FROM roles r JOIN member_roles mr ON mr.role_id = r.id WHERE r.community_id = $1 AND mr.user_id = $2',
+      [communityId, userId],
+    )
+    return resolvePermissions({
+      role: row.role as PermissionRole,
+      rolePermissions: roles.rows.reduce((total, item) => total | BigInt(item.permissions), BigInt(row.member_permissions ?? '0')),
+    })
+  }
+
+  async canCommunity(userId: string, communityId: string, permission: PermissionName): Promise<boolean> {
+    return can(await this.forCommunity(userId, communityId), permission)
+  }
+
   async canViewChannel(userId: string, channelId: string): Promise<boolean> {
     const channel = await this.database.pool.query<{ private: boolean; invited: boolean }>(
       `SELECT private, EXISTS (SELECT 1 FROM channel_members cm WHERE cm.channel_id = channels.id AND cm.user_id = $2) AS invited FROM channels WHERE id = $1`,

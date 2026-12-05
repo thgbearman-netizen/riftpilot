@@ -1,12 +1,27 @@
+import fs from 'node:fs'
+import path from 'node:path'
 import { URL } from 'node:url'
+import { app } from 'electron'
 
 export interface DesktopConfig {
   apiBaseUrl: string
   deviceName: string
 }
 
+function packagedConfigUrl(): string | null {
+  try {
+    const file = path.join(process.resourcesPath, 'app-config.json')
+    const parsed = JSON.parse(fs.readFileSync(file, 'utf8')) as { apiBaseUrl?: unknown }
+    return typeof parsed.apiBaseUrl === 'string' ? parsed.apiBaseUrl.trim() : null
+  } catch {
+    return null
+  }
+}
+
 export function loadDesktopConfig(): DesktopConfig {
-  const raw = process.env.RIFTPILOT_API_URL?.trim() || 'http://127.0.0.1:8787'
+  const configured = process.env.RIFTPILOT_API_URL?.trim() || packagedConfigUrl()
+  const raw = configured || (app.isPackaged ? '' : 'http://127.0.0.1:8787')
+  if (!raw) throw new Error('RiftPilot has no backend URL. Set RIFTPILOT_API_URL or include resources/app-config.json.')
   let parsed: URL
   try {
     parsed = new URL(raw)

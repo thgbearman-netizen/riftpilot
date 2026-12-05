@@ -120,8 +120,12 @@ export class AuthService {
       )[0]
       if (emailOwner) throw conflict('That email is already linked to a different account.', 'email_already_linked')
       if (this.config.registrationInviteRequired) {
-        if (!inviteHash) throw forbidden('A RiftPilot invitation code is required for a new account.', 'registration_invite_required')
-        await this.consumeRegistrationInvite(identity.email, inviteHash)
+        const existingUsers = await this.database.pool.query('SELECT 1 FROM users WHERE deleted_at IS NULL LIMIT 1')
+        const bootstrapAccount = !existingUsers.rowCount
+        if (!bootstrapAccount) {
+          if (!inviteHash) throw forbidden('A RiftPilot invitation code is required for a new account.', 'registration_invite_required')
+          await this.consumeRegistrationInvite(identity.email, inviteHash)
+        }
       }
       const handle = await this.findUniqueHandle(handleSeed(identity.email, identity.name))
       const inserted = await this.db

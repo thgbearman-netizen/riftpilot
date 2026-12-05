@@ -16,6 +16,8 @@ files:
 extraResources:
   - from: resources/icon.png
     to: icon.png
+  - from: resources/app-config.json
+    to: app-config.json
 mac:
   category: public.app-category.games
   icon: resources/icon.icns

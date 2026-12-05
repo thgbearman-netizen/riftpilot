@@ -1,0 +1,16 @@
+node_modules
+**/node_modules
+release
+artifacts
+out
+dist
+dist-electron
+.env
+.env.*
+*.log
+coverage
+test-results
+playwright-report
+uploads
+.git
+.firebase

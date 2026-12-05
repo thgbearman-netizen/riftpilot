@@ -98,6 +98,15 @@ pnpm --filter @riftpilot/desktop dev
 
 When `REGISTRATION_INVITE_REQUIRED=true`, new Google accounts need a one-time email code. Existing accounts can leave the invitation field blank. Invite codes are email-bound, expiring, and single-use.
 
+## Hosted API (Railway)
+
+- API: `https://api-production-ced1b700.up.railway.app`
+- Health: `https://api-production-ced1b700.up.railway.app/health`
+- WebSocket gateway: `wss://api-production-ced1b700.up.railway.app/gateway`
+- Google callback to register: `https://api-production-ced1b700.up.railway.app/v1/auth/google/callback`
+
+The packaged Mac app at `/Applications/RiftPilot.app` includes `Resources/app-config.json` pointing to this API. Google sign-in remains unavailable until the callback above is added to the Google OAuth client.
+
 ## Installers
 
 Download the latest build from [GitHub Releases](https://github.com/thgbearman-netizen/riftpilot/releases/tag/v0.3.0):
@@ -112,6 +121,7 @@ Local builds are unsigned. macOS distribution needs Developer ID + notarization;
 
 - [API reference](docs/API.md)
 - [Backend configuration](docs/BACKEND_CONFIGURATION.md)
+- [Production deployment](docs/PRODUCTION.md)
 - [Installation: macOS and Windows](docs/INSTALL.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Security](docs/SECURITY.md)

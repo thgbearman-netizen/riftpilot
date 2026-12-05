@@ -120,7 +120,7 @@ export async function buildServer(options: BuildServerOptions): Promise<{ app: F
   const permissions = new PermissionService(database)
   const conversations = new ConversationService(database, realtime, permissions)
   const friends = new FriendsService(database, realtime, conversations)
-  const communities = new CommunityService(database, realtime, conversations, email, options.config, redis)
+  const communities = new CommunityService(database, realtime, conversations, email, options.config, redis, permissions)
   const gameData = new GameDataService(database)
   const riot = new RiotService(options.config, database, gameData)
   const analysis = new AnalysisService(riot)
