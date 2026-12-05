@@ -31,6 +31,7 @@ mac:
   gatekeeperAssess: false
   extendInfo:
     NSMicrophoneUsageDescription: RiftPilot voice channels require microphone access when enabled.
+    NSCameraUsageDescription: RiftPilot video calls require camera access when enabled.
 dmg:
   title: RiftPilot ${version}
   icon: resources/icon.icns
