@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { createHash, randomUUID } from 'node:crypto'
 import type { TestContext } from './helpers.ts'
 import { closeTestContext, createTestContext, login, resetDatabase } from './helpers.ts'
 
@@ -125,18 +126,21 @@ describe('Google-only authentication', () => {
     expect(status).toBe(429)
   })
 
-  it('requires a one-time registration invite for new accounts', async () => {
-    const inviter = await login(context, { sub: 'inviter', email: 'inviter@example.com', name: 'Inviter' })
-    const invite = await context.app.inject({ method: 'POST', url: '/v1/auth/registration-invites', headers: { authorization: `Bearer ${inviter.accessToken}` }, payload: { email: 'new-account@example.com' } })
-    expect(invite.statusCode).toBe(201)
-    const code = invite.json().code as string
-    expect(code).toBeTruthy()
+  it('verifies a pending registration and creates the session', async () => {
     context.config.registrationInviteRequired = true
+    const pendingId = randomUUID()
+    const code = '123456'
+    const hash = createHash('sha256').update(code).digest('hex')
+    await context.database.pool.query(
+      `INSERT INTO pending_registrations (id, google_sub, email, display_name, email_verified, code_hash, expires_at)
+       VALUES ($1, 'new-google-sub', 'new-account@example.com', 'New Account', true, $2, now() + interval '10 minutes')`,
+      [pendingId, hash],
+    )
     try {
-      const registered = await context.app.inject({ method: 'POST', url: '/v1/auth/google', payload: { idToken: 'test:new-account@example.com:new-account@example.com:New Account', inviteCode: code } })
-      expect(registered.statusCode).toBe(200)
-      const reused = await context.app.inject({ method: 'POST', url: '/v1/auth/google', payload: { idToken: 'test:other-account@example.com:other-account@example.com:Other Account', inviteCode: code } })
-      expect(reused.statusCode).toBe(403)
+      const verified = await context.app.inject({ method: 'POST', url: '/v1/auth/registration/verify', payload: { pendingId, code } })
+      expect(verified.statusCode).toBe(200)
+      expect(verified.json().user.email).toBe('new-account@example.com')
+      expect(verified.json().accessToken).toBeTruthy()
     } finally {
       context.config.registrationInviteRequired = false
     }

@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events'
-import type { AuthResult } from '@riftpilot/shared'
+import type { AuthResult, GoogleAuthResult } from '@riftpilot/shared'
 import type { ServerConfig } from '@riftpilot/shared'
 import type { TokenStore } from './token-store.ts'
 
@@ -144,14 +144,18 @@ export class ServerClient {
     return null
   }
 
-  async exchangeDesktopCode(code: string): Promise<AuthResult> {
-    const result = await this.request<AuthResult>('/v1/auth/desktop/exchange', {
+  acceptAuth(result: AuthResult): void {
+    this.applyAuth(result)
+  }
+
+  async exchangeDesktopCode(code: string): Promise<GoogleAuthResult> {
+    const result = await this.request<GoogleAuthResult>('/v1/auth/desktop/exchange', {
       method: 'POST',
       body: { code, deviceName: this.deviceName },
       auth: false,
       retry: false,
     })
-    this.applyAuth(result)
+    if ('accessToken' in result) this.applyAuth(result)
     return result
   }
 

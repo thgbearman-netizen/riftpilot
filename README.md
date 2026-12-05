@@ -41,7 +41,7 @@ Electron desktop
 Fastify API (stateless)
   ├─ PostgreSQL            → source of truth
   ├─ Redis                 → presence, rate limits, pub/sub, event streams
-  ├─ Resend                → account/invite email
+  ├─ Resend                → account activation email
   └─ Local upload storage  → validated WebP images (S3/R2 pending)
 ```
 
@@ -96,7 +96,7 @@ pnpm --filter @riftpilot/desktop dev
 
 ### Invitation-only signup
 
-When `REGISTRATION_INVITE_REQUIRED=true`, new Google accounts need a one-time email code. Existing accounts can leave the invitation field blank. Invite codes are email-bound, expiring, and single-use.
+New accounts use Google sign-in first, then a 6-digit activation code sent to the verified Google email. The login screen never asks for an invitation code. Existing accounts sign in directly. Activation codes are hashed, expire in 10 minutes, allow five attempts, and can be resent after 60 seconds (five sends per hour).
 
 ## Hosted API (Railway)
 

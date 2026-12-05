@@ -19,13 +19,16 @@ interface AppState {
   realtime: RealtimeStatus | null
   loading: boolean
   signingIn: boolean
+  pendingRegistration: { id: string; email: string; expiresAt: string } | null
   gameDataLoaded: boolean
   gameDataError: string | null
   bootError: string | null
   sidebarCollapsed: boolean
   commandOpen: boolean
   boot: () => Promise<void>
-  googleSignIn: (inviteCode?: string) => Promise<void>
+  googleSignIn: () => Promise<void>
+  verifyRegistration: (pendingId: string, code: string) => Promise<void>
+  resendRegistration: (pendingId: string) => Promise<{ expiresAt: string; emailSent: boolean }>
   logout: (allDevices?: boolean) => Promise<void>
   refreshSession: () => Promise<void>
   refreshBackend: () => Promise<void>
@@ -64,6 +67,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   realtime: null,
   loading: true,
   signingIn: false,
+  pendingRegistration: null,
   gameDataLoaded: false,
   gameDataError: null,
   bootError: null,
@@ -109,20 +113,38 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  googleSignIn: async (inviteCode) => {
+  googleSignIn: async () => {
     set({ signingIn: true, bootError: null })
     try {
-      const session = await window.riftpilot.auth.googleSignIn(inviteCode)
+      const result = await window.riftpilot.auth.googleSignIn()
+      if ('pending' in result) {
+        set({ pendingRegistration: result.pending, signingIn: false })
+        return
+      }
       const [bridge, server] = await Promise.all([
         window.riftpilot.bridge.state(),
         window.riftpilot.app.serverConfig().catch(() => null),
       ])
-      set({ session, bridge, server, signingIn: false })
+      set({ session: result, bridge, server, signingIn: false, pendingRegistration: null })
       if (!get().gameDataLoaded) await get().loadGameData()
     } catch (error) {
       set({ signingIn: false })
       throw error
     }
+  },
+
+  verifyRegistration: async (pendingId, code) => {
+    set({ signingIn: true, bootError: null })
+    try {
+      const session = await window.riftpilot.auth.verifyRegistration(pendingId, code)
+      const [bridge, server] = await Promise.all([window.riftpilot.bridge.state(), window.riftpilot.app.serverConfig().catch(() => null)])
+      set({ session, bridge, server, signingIn: false, pendingRegistration: null })
+      if (!get().gameDataLoaded) await get().loadGameData()
+    } catch (error) { set({ signingIn: false }); throw error }
+  },
+
+  resendRegistration: async (pendingId) => {
+    return window.riftpilot.auth.resendRegistration(pendingId)
   },
 
   logout: async (allDevices) => {

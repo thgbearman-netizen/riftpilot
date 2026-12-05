@@ -5,6 +5,8 @@ import type {
   AppBootstrap,
   AppInfo,
   AuthSession,
+  AuthResult,
+  GoogleAuthResult,
   BackendBootstrap,
   CommunityDetail,
   GameDataBootstrap,
@@ -235,12 +237,26 @@ export function registerIpcHandlers(deps: Dependencies): void {
     await shell.openExternal(parsed.toString())
   })
 
-  handle('auth:google', async (payload): Promise<AuthSession> => {
-    const inviteCode = typeof payload === 'object' && payload && 'inviteCode' in payload ? String((payload as { inviteCode?: unknown }).inviteCode ?? '') : ''
-    await oauth.signIn(inviteCode || undefined)
+  handle('auth:google', async (): Promise<GoogleAuthResult | AuthSession> => {
+    const result = await oauth.signIn()
+    if ('pending' in result) return result
     const backendBootstrap = await fetchBootstrap()
     await startSessionServices()
     return sessionFromBackend(backendBootstrap)
+  })
+
+  handle('auth:verify-registration', async (payload) => {
+    const body = z.object({ pendingId: z.string().uuid(), code: z.string().regex(/^\d{6}$/) }).parse(payload)
+    const result = await serverClient.request<AuthResult>('/v1/auth/registration/verify', { method: 'POST', body, auth: false })
+    serverClient.acceptAuth(result)
+    const backendBootstrap = await fetchBootstrap()
+    await startSessionServices()
+    return sessionFromBackend(backendBootstrap)
+  })
+
+  handle('auth:resend-registration', async (payload) => {
+    const body = z.object({ pendingId: z.string().uuid() }).parse(payload)
+    return serverClient.request('/v1/auth/registration/resend', { method: 'POST', body, auth: false, retry: false })
   })
 
   handle('auth:registration-invite', async (payload) => {

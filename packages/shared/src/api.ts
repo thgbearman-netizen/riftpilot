@@ -28,6 +28,7 @@ import type {
   VoiceSignalInput,
   UserProfile,
 } from './types'
+import type { PendingRegistration } from './server-api'
 import type {
   BackendBootstrap,
   ChampionInsight,
@@ -67,7 +68,9 @@ export interface RiftPilotApi {
     clear(userId?: string): Promise<void>
   }
   auth: {
-    googleSignIn(inviteCode?: string): Promise<AuthSession>
+    googleSignIn(): Promise<AuthSession | { pending: PendingRegistration }>
+    verifyRegistration(pendingId: string, code: string): Promise<AuthSession>
+    resendRegistration(pendingId: string): Promise<{ expiresAt: string; emailSent: boolean }>
     createRegistrationInvite(email: string): Promise<{ email: string; expiresAt: string; emailSent: boolean; code?: string }>
     restore(): Promise<AuthSession | null>
     logout(allDevices?: boolean): Promise<void>

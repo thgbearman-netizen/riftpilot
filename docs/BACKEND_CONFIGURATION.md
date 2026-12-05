@@ -33,6 +33,7 @@ Source of truth: `apps/server/src/config.ts`, `apps/server/src/app.ts`, `.env.ex
 | `GOOGLE_CLIENT_ID` | OAuth | empty | Google Web OAuth client ID |
 | `GOOGLE_CLIENT_SECRET` | OAuth | empty | Google Web OAuth secret |
 | `GOOGLE_ALLOWED_AUDIENCE` | OAuth | empty | Expected ID-token audience |
+| `REGISTRATION_INVITE_REQUIRED` | Registration | `false` | When true, new accounts require email activation (the name is retained for compatibility) |
 | `GOOGLE_REDIRECT_URI` | OAuth | `http://127.0.0.1:8787/v1/auth/google/callback` | Must exactly match Google Console |
 | `RIOT_API_KEY` | Riot | empty | Official Riot API key; never send to renderer |
 | `RIOT_REGIONAL_ROUTE` | No | `americas` | Riot regional routing |
@@ -82,7 +83,7 @@ Backfill should be run once after the Snowflake columns exist. It is safe to re-
 
 - JWT access tokens default to 15m and refresh tokens to 30d.
 - Refresh rotation has reuse detection; a reused refresh token revokes the session family.
-- Registration invite codes are hashed, email-bound, expiring, and atomically single-use.
+- New Google identities receive a 6-digit activation code by email; only verification creates the user/session. Codes are SHA-256 hashed, constant-time compared, expire in 10 minutes, allow five attempts, and resend is limited to 60 seconds / five sends per hour.
 - Cache is encrypted with Electron `safeStorage`; when unavailable, persistence is disabled.
 - Attachment URLs are signed; MIME/size/magic checks and Sharp normalization apply.
 - Message retention deletes database messages older than 30 days and unreferenced private attachment files.
@@ -123,7 +124,7 @@ It uses a separate database and resets/truncates fixture tables.
 1. Start the backend and confirm `curl -sS http://127.0.0.1:8787/health`.
 2. Install `release/RiftPilot-0.3.0-mac-arm64.dmg` or copy `release/mac-arm64/RiftPilot.app` to `/Applications`.
 3. The local build is unsigned; arm64/x64 artifacts are architecture-specific.
-4. Launch and sign in. Existing accounts can leave the invitation field blank; new accounts need the emailed code.
+4. Launch and sign in with Google. Existing accounts open directly; new accounts see the activation screen and enter the emailed 6-digit code.
 5. If Google returns to the browser with no app focus, verify `riftpilot://` registration and the loopback callback are reachable.
 
 ## Windows install

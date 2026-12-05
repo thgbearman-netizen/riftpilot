@@ -49,7 +49,23 @@ export function registerAuthRoutes(app: FastifyInstance, auth: AuthService, redi
       ip: clientIp(request),
       userAgent: userAgent(request),
       ...(body.deviceName ? { deviceName: body.deviceName } : {}),
-    }, body.inviteCode ? sha256(body.inviteCode) : undefined)
+    })
+    return reply.header('cache-control', 'no-store').send(result)
+  })
+
+  app.post('/v1/auth/registration/verify', async (request, reply) => {
+    const body = z.object({ pendingId: z.string().uuid(), code: z.string().regex(/^\d{6}$/) }).parse(request.body)
+    const rate = await redis.consume(`activation-verify:${clientIp(request)}`, 10, 600)
+    if (!rate.allowed) throw tooManyRequests('Too many activation attempts.', rate.retryAfter)
+    const result = await auth.verifyPendingRegistration(body.pendingId, body.code, { ip: clientIp(request), userAgent: userAgent(request) })
+    return reply.header('cache-control', 'no-store').send(result)
+  })
+
+  app.post('/v1/auth/registration/resend', async (request, reply) => {
+    const body = z.object({ pendingId: z.string().uuid() }).parse(request.body)
+    const rate = await redis.consume(`activation-resend:${clientIp(request)}`, 5, 3600)
+    if (!rate.allowed) throw tooManyRequests('Too many resend attempts.', rate.retryAfter)
+    const result = await auth.resendActivation(body.pendingId)
     return reply.header('cache-control', 'no-store').send(result)
   })
 

@@ -85,6 +85,19 @@ export class EmailService {
     })
   }
 
+  async sendActivationCode(to: string, input: { code: string; expiresAt: string }): Promise<boolean> {
+    const code = escapeHtml(input.code)
+    const expires = escapeHtml(new Date(input.expiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))
+    const result = await this.send({
+      to,
+      kind: 'registration_activation',
+      subject: 'Your RiftPilot activation code',
+      html: `<div style="background:#070b14;color:#f4f1f7;padding:32px;font-family:Inter,Arial,sans-serif"><p style="color:#ff8a8d;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase">RiftPilot registration</p><h1 style="margin:8px 0 10px;font-size:24px">Confirm your email.</h1><p style="color:#a7aec1;line-height:1.6">Enter this 6-digit code in the RiftPilot window. It expires at ${expires} and can be used once.</p><p style="margin:22px 0;padding:14px;border:1px solid rgba(255,138,141,.25);background:rgba(255,90,95,.08);font:700 28px/1.2 monospace;letter-spacing:.25em;color:#ffd8d6;text-align:center">${code}</p><p style="color:#7d869d;font-size:12px">If you did not request this, ignore the email.</p></div>`,
+      text: `Your RiftPilot activation code is ${input.code}. It expires at ${input.expiresAt}.`,
+    })
+    return result.ok
+  }
+
   async sendRegistrationInvite(to: string, input: { code: string; expiresAt: string; inviterName: string }): Promise<boolean> {
     const code = escapeHtml(input.code)
     const expires = escapeHtml(new Date(input.expiresAt).toLocaleString())

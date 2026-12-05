@@ -51,6 +51,7 @@ export async function migrateDatabase(connectionString: string): Promise<string[
       if (applied.has(file)) continue
       const sql = await fs.readFile(path.join(directory, file), 'utf8')
       await client.query('BEGIN')
+      await client.query("SELECT pg_advisory_xact_lock(7823461)")
       try {
         await client.query(sql)
         await client.query('INSERT INTO _migrations (name) VALUES ($1)', [file])

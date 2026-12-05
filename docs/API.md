@@ -268,3 +268,10 @@ Added but not yet universally enforced:
 - bitfields and resolver
 - gateway event filtering by full bitfield/overwrite resolution
 - role-management UI
+
+
+## Registration activation
+
+`POST /v1/auth/registration/verify` with `{ pendingId, code }` creates the account and session after a valid 6-digit code.
+
+`POST /v1/auth/registration/resend` with `{ pendingId }` issues a replacement code; the previous code is invalidated.

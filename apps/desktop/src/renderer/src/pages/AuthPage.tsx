@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Loader2, MessagesSquare, RefreshCw, ShieldCheck, Sparkles, Users, Zap } from 'lucide-react'
 import type { ServerConfig } from '@shared/server-api'
@@ -13,10 +13,27 @@ export function AuthPage() {
   const server = useAppStore((state) => state.server)
   const googleSignIn = useAppStore((state) => state.googleSignIn)
   const signingIn = useAppStore((state) => state.signingIn)
+  const pendingRegistration = useAppStore((state) => state.pendingRegistration)
+  const verifyRegistration = useAppStore((state) => state.verifyRegistration)
+  const resendRegistration = useAppStore((state) => state.resendRegistration)
   const [error, setError] = useState<string | null>(null)
   const [checking, setChecking] = useState(false)
   const [config, setConfig] = useState<ServerConfig | null>(server)
-  const [inviteCode, setInviteCode] = useState('')
+  const [activationCode, setActivationCode] = useState('')
+  const [activationError, setActivationError] = useState<string | null>(null)
+  const [resendAt, setResendAt] = useState(0)
+  const [pendingExpiry, setPendingExpiry] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!pendingRegistration) return
+    setPendingExpiry(pendingRegistration.expiresAt)
+  }, [pendingRegistration])
+
+  useEffect(() => {
+    if (!resendAt) return
+    const timer = window.setInterval(() => setResendAt((value) => Math.max(0, value - 1)), 1000)
+    return () => window.clearInterval(timer)
+  }, [resendAt])
 
   const googleReady = config?.googleEnabled ?? appInfo?.googleConfigured ?? false
 
@@ -36,10 +53,36 @@ export function AuthPage() {
   const signIn = async () => {
     setError(null)
     try {
-      await googleSignIn(inviteCode.trim() || undefined)
+      await googleSignIn()
     } catch (signInError) {
       setError(getErrorMessage(signInError))
     }
+  }
+
+  if (pendingRegistration) {
+    const verify = async () => {
+      setActivationError(null)
+      try { await verifyRegistration(pendingRegistration.id, activationCode.trim()) } catch (error) { setActivationError(getErrorMessage(error)) }
+    }
+    const resend = async () => {
+      setActivationError(null)
+      try { const result = await resendRegistration(pendingRegistration.id); setPendingExpiry(result.expiresAt); setResendAt(60); setActivationCode('') } catch (error) { setActivationError(getErrorMessage(error)) }
+    }
+    return (
+      <div className="app-canvas flex h-full min-h-[700px] items-center justify-center bg-[#070b14] px-6">
+        <div className="w-full max-w-[420px] rounded-[14px] border border-white/[0.09] bg-[#101827] p-7 shadow-[0_40px_100px_-46px_rgba(0,0,0,0.95)]">
+          <div className="flex h-11 w-11 items-center justify-center rounded-[6px] border border-[#ff5a5f]/20 bg-[#ff5a5f]/10"><BrandMark size={24} /></div>
+          <h1 className="mt-5 font-display text-[26px] font-extrabold tracking-[-0.05em] text-white">Confirm your email</h1>
+          <p className="mt-1.5 text-[12px] leading-relaxed text-[#a7aec1]">We sent a 6-digit code to <strong className="text-white">{pendingRegistration.email}</strong>. It expires at {new Date(pendingExpiry ?? pendingRegistration.expiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.</p>
+          <div className="mt-6 space-y-3">
+            <Input value={activationCode} onChange={(event) => setActivationCode(event.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" inputMode="numeric" autoComplete="one-time-code" aria-label="Activation code" className="h-12 text-center font-mono text-[20px] tracking-[0.35em]" />
+            {activationError ? <p className="text-[11px] leading-relaxed text-[#ff8a8d]">{activationError}</p> : null}
+            <Button className="w-full" variant="primary" disabled={signingIn || activationCode.length !== 6} onClick={() => void verify()}>{signingIn ? <Loader2 size={15} className="animate-spin" /> : null} Verify and continue</Button>
+            <Button className="w-full" variant="ghost" disabled={resendAt > 0} onClick={() => void resend()}>{resendAt > 0 ? `Resend code in ${resendAt}s` : 'Resend code'}</Button>
+          </div>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -93,11 +136,6 @@ export function AuthPage() {
                 {signingIn ? <Loader2 size={16} className="animate-spin" /> : <GoogleGlyph />}
                 <span>{signingIn ? 'Opening Google…' : 'Continue with Google'}</span>
               </button>
-
-              <div className="mt-3">
-                <Input value={inviteCode} onChange={(event) => setInviteCode(event.target.value)} placeholder="Invitation code for a new account" aria-label="Invitation code" className="h-10 text-[12px]" />
-                <p className="mt-1.5 text-[9px] leading-relaxed text-[#7d869d]">Existing accounts can leave this blank. New accounts need the one-time code sent to their email.</p>
-              </div>
 
               {!googleReady ? (
                 <div className="mt-3 rounded-[6px] border border-white/[0.08] bg-white/[0.02] p-3 text-[10px] text-[#a7aec1]">
