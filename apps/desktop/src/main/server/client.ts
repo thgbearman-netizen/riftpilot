@@ -101,11 +101,13 @@ export class ServerClient {
     try {
       await this.refresh()
       return true
-    } catch {
-      this.accessToken = null
-      this.refreshToken = null
-      this.clearRefreshTimer()
-      this.tokens.clear()
+    } catch (error) {
+      if (error instanceof BackendError && (error.status === 401 || error.status === 403)) {
+        this.accessToken = null
+        this.refreshToken = null
+        this.clearRefreshTimer()
+        this.tokens.clear()
+      }
       return false
     }
   }
@@ -122,11 +124,14 @@ export class ServerClient {
         )
         this.applyAuth(response)
       } catch (error) {
-        this.accessToken = null
-        this.refreshToken = null
-        this.clearRefreshTimer()
-        this.tokens.clear()
-        this.events.emit('auth-expired', error)
+        const authenticatedFailure = error instanceof BackendError && (error.status === 401 || error.status === 403)
+        if (authenticatedFailure) {
+          this.accessToken = null
+          this.refreshToken = null
+          this.clearRefreshTimer()
+          this.tokens.clear()
+          this.events.emit('auth-expired', error)
+        }
         throw error
       } finally {
         this.refreshPromise = null

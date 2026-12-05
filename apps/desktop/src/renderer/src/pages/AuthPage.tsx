@@ -16,6 +16,7 @@ export function AuthPage() {
   const pendingRegistration = useAppStore((state) => state.pendingRegistration)
   const verifyRegistration = useAppStore((state) => state.verifyRegistration)
   const resendRegistration = useAppStore((state) => state.resendRegistration)
+  const cancelRegistration = useAppStore((state) => state.cancelRegistration)
   const [error, setError] = useState<string | null>(null)
   const [checking, setChecking] = useState(false)
   const [config, setConfig] = useState<ServerConfig | null>(server)
@@ -79,6 +80,7 @@ export function AuthPage() {
             {activationError ? <p className="text-[11px] leading-relaxed text-[#ff8a8d]">{activationError}</p> : null}
             <Button className="w-full" variant="primary" disabled={signingIn || activationCode.length !== 6} onClick={() => void verify()}>{signingIn ? <Loader2 size={15} className="animate-spin" /> : null} Verify and continue</Button>
             <Button className="w-full" variant="ghost" disabled={resendAt > 0} onClick={() => void resend()}>{resendAt > 0 ? `Resend code in ${resendAt}s` : 'Resend code'}</Button>
+            <button type="button" onClick={cancelRegistration} className="w-full text-center text-[10px] text-[#7d869d] hover:text-[#ff8a8d]">Use a different Google account</button>
           </div>
         </div>
       </div>

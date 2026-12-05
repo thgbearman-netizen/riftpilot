@@ -90,6 +90,14 @@ describe('backend client', () => {
     expect(tokens.clear).toHaveBeenCalled()
   })
 
+  it('keeps the stored refresh token through a transient backend failure', async () => {
+    const tokens = { value: 'refresh-token', loadRefreshToken() { return this.value }, saveRefreshToken: vi.fn(), clear: vi.fn() }
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'temporarily unavailable' }), { status: 503, headers: { 'content-type': 'application/json' } })))
+    const client = new ServerClient('http://127.0.0.1:8787', tokens as never, 'test', () => undefined)
+    await expect(client.restore()).resolves.toBe(false)
+    expect(tokens.clear).not.toHaveBeenCalled()
+  })
+
   it('stores the refresh token after a desktop code exchange', async () => {
     const tokens = tokenStore()
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({

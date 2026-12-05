@@ -106,6 +106,8 @@ export class FriendsService {
           bio: '',
           preferredRoles: [],
           lastSeenAt: null,
+          lastLoginAt: null,
+          accountStatus: 'active',
           createdAt: new Date(),
           updatedAt: new Date(),
           deletedAt: null,
@@ -356,7 +358,7 @@ export class FriendsService {
         id: row.id, displayName: row.display_name, handle: row.handle, avatarUrl: row.avatar_url,
         status: row.status as never, customStatus: row.show_activity === false ? '' : row.custom_status, favoriteChampions: row.favorite_champions ?? [],
         preferences: {}, privacy: {}, email: null, emailVerified: false, googleSub: '', bannerUrl: null, bio: '',
-        preferredRoles: [], lastSeenAt: null, createdAt: new Date(), updatedAt: new Date(), deletedAt: null,
+        preferredRoles: [], lastSeenAt: null, lastLoginAt: null, accountStatus: 'active', createdAt: new Date(), updatedAt: new Date(), deletedAt: null,
       },
       { online: row.online, rank: row.rank_tier ? `${row.rank_tier}${row.rank_division ? ` ${row.rank_division}` : ''}` : 'Unranked', champion: Array.isArray(row.favorite_champions) ? row.favorite_champions[0] ?? null : null, showActivity: row.show_activity !== false },
     )

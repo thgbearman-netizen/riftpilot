@@ -20,6 +20,10 @@ export class TokenStore {
     this.cursorFile = path.join(userDataPath, 'riftpilot-realtime.json')
   }
 
+  get encryptionAvailable(): boolean {
+    return safeStorage.isEncryptionAvailable()
+  }
+
   loadRefreshToken(serverUrl: string): string | null {
     try {
       if (!fs.existsSync(this.authFile) || !safeStorage.isEncryptionAvailable()) return null

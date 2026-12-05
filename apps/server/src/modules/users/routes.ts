@@ -224,7 +224,7 @@ export function registerUserRoutes(
       await client.query(
         `UPDATE users SET email = NULL, google_sub = $2, display_name = 'Deleted User',
           handle = $3, avatar_url = NULL, bio = '', status = 'offline', custom_status = '',
-          favorite_champions = '[]'::jsonb, preferred_roles = '[]'::jsonb, deleted_at = now(), updated_at = now()
+          favorite_champions = '[]'::jsonb, preferred_roles = '[]'::jsonb, account_status = 'disabled', deleted_at = now(), updated_at = now()
          WHERE id = $1`,
         [context.userId, `deleted:${context.userId}`, `deleted_${context.userId.slice(0, 8)}`],
       )

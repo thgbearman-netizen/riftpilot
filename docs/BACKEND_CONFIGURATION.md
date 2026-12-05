@@ -122,7 +122,7 @@ It uses a separate database and resets/truncates fixture tables.
 ## macOS install
 
 1. Start the backend and confirm `curl -sS http://127.0.0.1:8787/health`.
-2. Install `release/RiftPilot-0.4.0-mac-arm64.dmg` or copy `release/mac-arm64/RiftPilot.app` to `/Applications`.
+2. Install `release/RiftPilot-0.4.1-mac-arm64.dmg` or copy `release/mac-arm64/RiftPilot.app` to `/Applications`.
 3. The local build is unsigned; arm64/x64 artifacts are architecture-specific.
 4. Launch and sign in with Google. Existing accounts open directly; new accounts see the activation screen and enter the emailed 6-digit code.
 5. If Google returns to the browser with no app focus, verify `riftpilot://` registration and the loopback callback are reachable.
@@ -130,7 +130,7 @@ It uses a separate database and resets/truncates fixture tables.
 ## Windows install
 
 1. Start the backend and confirm the API URL is reachable from the Windows host.
-2. Run `RiftPilot-0.4.0-x64-setup.exe` (NSIS) or `RiftPilot-0.4.0-x64-portable.exe`.
+2. Run `RiftPilot-0.4.1-x64-setup.exe` (NSIS) or `RiftPilot-0.4.1-x64-portable.exe`.
 3. If the API is not on `127.0.0.1:8787`, set `RIFTPILOT_API_URL` for the app/process.
 4. Windows Firewall must allow the API/WebSocket port.
 5. The Windows installer is not code-signed; SmartScreen may warn.

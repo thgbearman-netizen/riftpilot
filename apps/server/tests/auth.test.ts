@@ -11,6 +11,26 @@ beforeAll(async () => {
 afterAll(async () => closeTestContext(context))
 beforeEach(async () => resetDatabase(context))
 
+async function insertPending(input: {
+  id?: string
+  sub?: string
+  email?: string
+  code?: string
+  expiresInMinutes?: number
+  lastSentAt?: string
+  sends?: number
+} = {}): Promise<{ id: string; code: string }> {
+  const id = input.id ?? randomUUID()
+  const code = input.code ?? '123456'
+  const hash = createHash('sha256').update(code).digest('hex')
+  await context.database.pool.query(
+    `INSERT INTO pending_registrations (id, google_sub, email, display_name, email_verified, code_hash, expires_at, last_sent_at, sends)
+     VALUES ($1, $2, $3, 'Pending User', true, $4, now() + ($5 || ' minutes')::interval, $6::timestamptz, $7)`,
+    [id, input.sub ?? `sub-${id}`, input.email ?? `pending-${id}@example.com`, hash, String(input.expiresInMinutes ?? 10), input.lastSentAt ?? new Date().toISOString(), input.sends ?? 1],
+  )
+  return { id, code }
+}
+
 describe('Google-only authentication', () => {
   it('creates a local account from a verified Google identity', async () => {
     const result = await login(context, { sub: 'google-1', email: 'one@example.com', name: 'Pilot One' })
@@ -154,4 +174,86 @@ describe('Google-only authentication', () => {
     expect(row.rows).toHaveLength(0)
     expect(result.user.email).toBeTruthy()
   })
+
+describe('Authentication hardening', () => {
+  it('creates exactly one user when two verification requests race', async () => {
+    context.config.registrationInviteRequired = true
+    try {
+      const pending = await insertPending({ email: 'race@example.com' })
+      const [first, second] = await Promise.all([
+        context.app.inject({ method: 'POST', url: '/v1/auth/registration/verify', payload: { pendingId: pending.id, code: pending.code } }),
+        context.app.inject({ method: 'POST', url: '/v1/auth/registration/verify', payload: { pendingId: pending.id, code: pending.code } }),
+      ])
+      expect([first.statusCode, second.statusCode].sort()).toEqual([200, 401])
+      const users = await context.database.pool.query('SELECT count(*)::int AS count FROM users WHERE email = $1', ['race@example.com'])
+      expect(users.rows[0].count).toBe(1)
+    } finally {
+      context.config.registrationInviteRequired = false
+    }
+  })
+
+  it('links a verified Google account to an existing email case-insensitively', async () => {
+    const first = await login(context, { sub: 'case-old', email: 'Case@Example.com' })
+    await context.database.pool.query("UPDATE users SET email = 'Case@Example.com' WHERE id = $1", [first.user.id])
+    const second = await login(context, { sub: 'case-new', email: 'case@example.com' })
+    expect(second.user.id).toBe(first.user.id)
+    const users = await context.database.pool.query('SELECT count(*)::int AS count FROM users WHERE lower(btrim(email)) = $1', ['case@example.com'])
+    expect(users.rows[0].count).toBe(1)
+  })
+
+  it('blocks disabled users from protected routes and re-login', async () => {
+    const session = await login(context, { sub: 'disabled-user', email: 'disabled@example.com' })
+    await context.database.pool.query("UPDATE users SET account_status = 'disabled' WHERE id = $1", [session.user.id])
+    const me = await context.app.inject({ method: 'GET', url: '/v1/me', headers: { authorization: `Bearer ${session.accessToken}` } })
+    expect(me.statusCode).toBe(403)
+    const relogin = await context.app.inject({
+      method: 'POST',
+      url: '/v1/auth/google',
+      payload: { idToken: 'test:disabled-user:disabled@example.com:Disabled' },
+    })
+    expect(relogin.statusCode).toBe(403)
+  })
+
+  it('enforces attempt and expiry limits', async () => {
+    const pending = await insertPending({ email: 'attempts@example.com' })
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const wrong = await context.app.inject({ method: 'POST', url: '/v1/auth/registration/verify', payload: { pendingId: pending.id, code: '000000' } })
+      expect(wrong.statusCode).toBe(401)
+    }
+    const locked = await context.app.inject({ method: 'POST', url: '/v1/auth/registration/verify', payload: { pendingId: pending.id, code: pending.code } })
+    expect(locked.statusCode).toBe(403)
+    const expired = await insertPending({ email: 'expired@example.com', expiresInMinutes: -1 })
+    const expiredResponse = await context.app.inject({ method: 'POST', url: '/v1/auth/registration/verify', payload: { pendingId: expired.id, code: expired.code } })
+    expect(expiredResponse.statusCode).toBe(401)
+    expect(expiredResponse.json().code).toBe('activation_expired')
+  })
+
+  it('enforces the resend cooldown inside the pending record', async () => {
+    const pending = await insertPending({ email: 'cooldown@example.com', lastSentAt: new Date().toISOString() })
+    const response = await context.app.inject({ method: 'POST', url: '/v1/auth/registration/resend', payload: { pendingId: pending.id } })
+    expect(response.statusCode).toBe(429)
+  })
+
+  it('consumes a pending handoff exactly once under concurrency', async () => {
+    const pending = await insertPending({ email: 'handoff@example.com' })
+    const code = 'handoff-code-0123456789abcdef'
+    await context.database.pool.query(
+      "INSERT INTO pending_registration_handoffs (pending_id, code_hash, expires_at) VALUES ($1, $2, now() + interval '90 seconds')",
+      [pending.id, createHash('sha256').update(code).digest('hex')],
+    )
+    const [first, second] = await Promise.all([
+      context.app.inject({ method: 'POST', url: '/v1/auth/desktop/exchange', payload: { code } }),
+      context.app.inject({ method: 'POST', url: '/v1/auth/desktop/exchange', payload: { code } }),
+    ])
+    expect([first.statusCode, second.statusCode].sort()).toEqual([200, 401])
+  })
+
+  it('revokes the server session on logout', async () => {
+    const session = await login(context, { sub: 'logout-user', email: 'logout@example.com' })
+    const logout = await context.app.inject({ method: 'POST', url: '/v1/auth/logout', headers: { authorization: `Bearer ${session.accessToken}` }, payload: {} })
+    expect(logout.statusCode).toBe(204)
+    const me = await context.app.inject({ method: 'GET', url: '/v1/me', headers: { authorization: `Bearer ${session.accessToken}` } })
+    expect(me.statusCode).toBe(401)
+  })
+})
 })

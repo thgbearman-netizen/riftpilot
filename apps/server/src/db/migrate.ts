@@ -42,6 +42,7 @@ export async function migrateDatabase(connectionString: string): Promise<string[
   const client = await pool.connect()
   try {
     await client.query(MIGRATION_TABLE)
+    await client.query('SELECT pg_advisory_lock(7823462)')
     const directory = await resolveMigrationDir()
     const files = (await fs.readdir(directory)).filter((file) => file.endsWith('.sql')).sort()
     const appliedRows = await client.query<{ name: string }>('SELECT name FROM _migrations ORDER BY name')
@@ -64,6 +65,7 @@ export async function migrateDatabase(connectionString: string): Promise<string[
     }
     return newlyApplied
   } finally {
+    await client.query('SELECT pg_advisory_unlock(7823462)').catch(() => undefined)
     client.release()
     await pool.end()
   }

@@ -10,6 +10,30 @@ import type { BackendBootstrap, GameDataBootstrap, RealtimeStatus, ServerConfig 
 import { setChampionData } from '@shared/champions'
 import { getErrorMessage } from '../lib/utils'
 
+type PendingRegistration = { id: string; email: string; expiresAt: string }
+const PENDING_KEY = 'riftpilot:pending-registration'
+
+function loadPendingRegistration(): PendingRegistration | null {
+  try {
+    const raw = localStorage.getItem(PENDING_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as PendingRegistration
+    if (!parsed.id || !parsed.email || !parsed.expiresAt || new Date(parsed.expiresAt).getTime() <= Date.now()) {
+      localStorage.removeItem(PENDING_KEY)
+      return null
+    }
+    return parsed
+  } catch {
+    localStorage.removeItem(PENDING_KEY)
+    return null
+  }
+}
+
+function savePendingRegistration(pending: PendingRegistration | null): void {
+  if (!pending) localStorage.removeItem(PENDING_KEY)
+  else localStorage.setItem(PENDING_KEY, JSON.stringify(pending))
+}
+
 interface AppState {
   appInfo: AppInfo | null
   server: ServerConfig | null
@@ -19,7 +43,7 @@ interface AppState {
   realtime: RealtimeStatus | null
   loading: boolean
   signingIn: boolean
-  pendingRegistration: { id: string; email: string; expiresAt: string } | null
+  pendingRegistration: PendingRegistration | null
   gameDataLoaded: boolean
   gameDataError: string | null
   bootError: string | null
@@ -28,6 +52,7 @@ interface AppState {
   boot: () => Promise<void>
   googleSignIn: () => Promise<void>
   verifyRegistration: (pendingId: string, code: string) => Promise<void>
+  cancelRegistration: () => void
   resendRegistration: (pendingId: string) => Promise<{ expiresAt: string; emailSent: boolean }>
   logout: (allDevices?: boolean) => Promise<void>
   refreshSession: () => Promise<void>
@@ -67,7 +92,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   realtime: null,
   loading: true,
   signingIn: false,
-  pendingRegistration: null,
+  pendingRegistration: loadPendingRegistration(),
   gameDataLoaded: false,
   gameDataError: null,
   bootError: null,
@@ -92,6 +117,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         window.riftpilot.app.info(),
         window.riftpilot.app.bootstrap(),
       ])
+      if (bootstrap.session) savePendingRegistration(null)
       set({
         appInfo,
         server: bootstrap.server,
@@ -99,6 +125,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         bridge: bootstrap.bridge,
         loading: false,
         bootError: null,
+        pendingRegistration: bootstrap.session ? null : loadPendingRegistration(),
       })
       try {
         await get().loadGameData()
@@ -118,6 +145,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     try {
       const result = await window.riftpilot.auth.googleSignIn()
       if ('pending' in result) {
+        savePendingRegistration(result.pending)
         set({ pendingRegistration: result.pending, signingIn: false })
         return
       }
@@ -125,6 +153,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         window.riftpilot.bridge.state(),
         window.riftpilot.app.serverConfig().catch(() => null),
       ])
+      savePendingRegistration(null)
       set({ session: result, bridge, server, signingIn: false, pendingRegistration: null })
       if (!get().gameDataLoaded) await get().loadGameData()
     } catch (error) {
@@ -138,6 +167,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     try {
       const session = await window.riftpilot.auth.verifyRegistration(pendingId, code)
       const [bridge, server] = await Promise.all([window.riftpilot.bridge.state(), window.riftpilot.app.serverConfig().catch(() => null)])
+      savePendingRegistration(null)
       set({ session, bridge, server, signingIn: false, pendingRegistration: null })
       if (!get().gameDataLoaded) await get().loadGameData()
     } catch (error) { set({ signingIn: false }); throw error }
@@ -147,6 +177,11 @@ export const useAppStore = create<AppState>((set, get) => ({
     return window.riftpilot.auth.resendRegistration(pendingId)
   },
 
+  cancelRegistration: () => {
+    savePendingRegistration(null)
+    set({ pendingRegistration: null, signingIn: false })
+  },
+
   logout: async (allDevices) => {
     const current = get().session
     await window.riftpilot.auth.logout(allDevices)
@@ -154,8 +189,9 @@ export const useAppStore = create<AppState>((set, get) => ({
       localStorage.removeItem(`riftpilot.cache.v2.${current.user.id}`)
       await window.riftpilot.cache.clear(current.user.id).catch(() => undefined)
     }
+    savePendingRegistration(null)
     const bridge = await window.riftpilot.bridge.state()
-    set({ session: null, bridge, realtime: null })
+    set({ session: null, bridge, realtime: null, pendingRegistration: null })
   },
 
   refreshSession: async () => {

@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm'
 import {
   bigint,
   bigserial,
@@ -26,12 +27,14 @@ export const users = pgTable(
     bannerUrl: text('banner_url'),
     bio: text('bio').notNull().default(''),
     status: text('status').notNull().default('online'),
+    accountStatus: text('account_status').notNull().default('active'),
     customStatus: text('custom_status').notNull().default(''),
     preferredRoles: jsonb('preferred_roles').$type<string[]>().notNull().default([]),
     favoriteChampions: jsonb('favorite_champions').$type<string[]>().notNull().default([]),
     privacy: jsonb('privacy').$type<Record<string, boolean>>().notNull().default({}),
     preferences: jsonb('preferences').$type<Record<string, unknown>>().notNull().default({}),
     lastSeenAt: timestamp('last_seen_at', { withTimezone: true }),
+    lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
@@ -382,7 +385,7 @@ export const pendingRegistrations = pgTable('pending_registrations', {
   sends: integer('sends').notNull().default(1),
   lastSentAt: timestamp('last_sent_at', { withTimezone: true }).notNull().defaultNow(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-}, (table) => [uniqueIndex('pending_registrations_google_sub_uq').on(table.googleSub), uniqueIndex('pending_registrations_email_uq').on(table.email)])
+}, (table) => [uniqueIndex('pending_registrations_google_sub_uq').on(table.googleSub), uniqueIndex('pending_registrations_email_uq').on(sql`lower(${table.email})`)])
 
 export const pendingRegistrationHandoffs = pgTable('pending_registration_handoffs', {
   id: uuid('id').defaultRandom().primaryKey(),

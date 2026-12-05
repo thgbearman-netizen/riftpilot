@@ -38,7 +38,7 @@ const configSchema = z.object({
   trustProxy: booleanish,
   sseHeartbeatMs: z.coerce.number().int().min(5000).max(60000).default(20_000),
   sseEventRetentionDays: z.coerce.number().int().min(1).max(30).default(7),
-  registrationInviteRequired: flag.default(false),
+  registrationInviteRequired: flag.default(true),
 })
 
 export type AppConfig = Omit<z.infer<typeof configSchema>, 'publicUrl' | 'uploadsDir'> & {

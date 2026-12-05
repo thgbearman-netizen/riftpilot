@@ -141,6 +141,7 @@ function bootstrap(): void {
   initLogger(userData)
   const config = loadDesktopConfig()
   const tokenStore = new TokenStore(userData)
+  if (!tokenStore.encryptionAvailable) log('warn', 'OS secure storage is unavailable; the session will not persist across launches.')
   const cacheStore = new CacheStore(userData)
   serverClient = new ServerClient(config.apiBaseUrl, tokenStore, config.deviceName, log)
   if (!app.isPackaged && process.env.RIFTPILOT_E2E === '1' && process.env.RIFTPILOT_E2E_REFRESH_TOKEN) {
