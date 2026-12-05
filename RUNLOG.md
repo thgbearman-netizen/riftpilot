@@ -116,6 +116,9 @@ All commands below were executed from `/Users/abd/riftpilot`.
 | 2026-12-05 | Permission bitfield slice | PARTIAL — bitfields, roles/member_roles/channel_overwrites tables, backfill migration, channel view/send/pin enforcement, permission matrix tests 5/5; full REST/gateway matrix still open |
 | 2026-12-05 | Existing-member channel invite fix | PASS — existing community members now receive channel_members and conversation_members on accepting a channel invite |
 
+| 2026-12-05 | GitHub Actions release v0.3.0 | PASS — test, macOS arm64/x64, Windows x64, and GitHub Release all succeeded; DMG/ZIP/EXE assets published at the v0.3.0 release |
+| 2026-12-05 | README and install docs | PASS — README rewritten with generated PNG/GIF assets, architecture, quick start, invite signup, and release links; macOS/Windows install guide added |
+
 ## Deployment facts
 
 - Firebase Hosting serves the public project/status page. It does not run the Fastify API.

@@ -100,9 +100,11 @@ When `REGISTRATION_INVITE_REQUIRED=true`, new Google accounts need a one-time em
 
 ## Installers
 
-- macOS: `release/RiftPilot-0.3.0-mac-arm64.dmg`, `release/RiftPilot-0.3.0-mac-x64.dmg`
-- Windows: `release/RiftPilot-0.3.0-x64-setup.exe`, `release/RiftPilot-0.3.0-x64-portable.exe`
-- Checksums: `release/SHA256SUMS.txt`
+Download the latest build from [GitHub Releases](https://github.com/thgbearman-netizen/riftpilot/releases/tag/v0.3.0):
+
+- macOS: `RiftPilot-0.3.0-mac-arm64.dmg`, `RiftPilot-0.3.0-mac-x64.dmg`
+- Windows: `RiftPilot-0.3.0-x64-setup.exe`, `RiftPilot-0.3.0-x64-portable.exe`
+- Release assets also include ZIP/DMG blockmaps and checksums are generated in CI.
 
 Local builds are unsigned. macOS distribution needs Developer ID + notarization; Windows needs code signing. See [docs/INSTALL.md](docs/INSTALL.md) for full macOS/Windows steps and the backend dependency requirements.
 

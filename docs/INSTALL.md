@@ -21,9 +21,9 @@ RiftPilot has two parts: the desktop client and the local API. The client requir
    curl -sS http://127.0.0.1:8787/health
    ```
 5. Install the app:
-   - Apple Silicon: `release/RiftPilot-0.3.0-mac-arm64.dmg`
-   - Intel: `release/RiftPilot-0.3.0-mac-x64.dmg`
-   - Or copy `release/mac-arm64/RiftPilot.app` to `/Applications`.
+   - Download from [GitHub Releases](https://github.com/thgbearman-netizen/riftpilot/releases/tag/v0.3.0).
+   - Apple Silicon: `RiftPilot-0.3.0-mac-arm64.dmg`
+   - Intel: `RiftPilot-0.3.0-mac-x64.dmg`
 6. Launch RiftPilot and sign in with Google.
 7. Existing accounts can leave the invitation field blank. A new account needs the one-time email code when registration invites are enabled.
 
@@ -50,8 +50,9 @@ Local builds are not Developer ID signed. For distribution:
 
 1. Start the backend and make sure the Windows host can reach the API URL.
 2. Install:
-   - NSIS: `release/RiftPilot-0.3.0-x64-setup.exe`
-   - Portable: `release/RiftPilot-0.3.0-x64-portable.exe`
+   - Download from [GitHub Releases](https://github.com/thgbearman-netizen/riftpilot/releases/tag/v0.3.0).
+   - NSIS: `RiftPilot-0.3.0-x64-setup.exe`
+   - Portable: `RiftPilot-0.3.0-x64-portable.exe`
 3. If the API is not on `127.0.0.1:8787`, set `RIFTPILOT_API_URL` for the app process.
 4. Allow the API/WebSocket port through Windows Firewall.
 5. Sign in with Google.
