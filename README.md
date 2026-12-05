@@ -1,84 +1,121 @@
 # RiftPilot
 
-RiftPilot is a Discord-inspired League of Legends desktop companion built with Electron, React, TypeScript, Fastify, PostgreSQL, Redis, and the official Riot APIs.
+**A Discord-style desktop space for League of Legends players.** Chat with friends, share moments, join voice rooms, and keep your Riot match context close — without injecting into the game.
 
-The project is a working, tested desktop client plus API. It is intentionally honest about the integration boundary:
+![RiftPilot signal desk](docs/assets/home.png)
 
-- Google OIDC is the only production sign-in method. RiftPilot never handles a Riot password.
-- Your RiftPilot profile is your identity. The desktop does not ask you to link a Riot identity or enter a Riot API key.
-- The unsupported League Client local API is disabled. RiftPilot only detects local processes and never reads lockfile credentials, injects, hooks, or reads game memory.
-- Automatic picks, bans, rune application, and other gameplay actions are intentionally not implemented. They require Riot approval and explicit user control.
-- Messages support image and GIF attachments, live presence, channel context menus, and SSE reconnection.
+RiftPilot is a working Electron desktop client and stateless Fastify backend. It is built as a real product, not a mockup: authenticated Google sessions, encrypted local cache, WebSocket events with SSE fallback, image attachments, communities, channels, presence, notifications, and voice signaling.
 
-## Current status
+## What you can do
 
-| Area | Status |
+- Sign in with Google using desktop loopback OAuth and OS-encrypted session storage.
+- Find people, send friend requests, block users, and manage presence.
+- Create direct messages and communities with text/voice channels.
+- Share images and GIFs with validated, normalized uploads.
+- Receive live messages, typing/presence events, notifications, and reconnect safely.
+- Join voice rooms on the local network with a two-way WebRTC path.
+- Review Riot match data and saved rune presets when a backend Riot key is configured.
+- Inspect backend, gateway, local process, and live-feed status in one place.
+
+## Product tour
+
+| Signal desk | Notifications |
 | --- | --- |
-| Electron shell, secure preload, CSP, IPC validation | Working |
-| Google OIDC desktop login (loopback + PKCE) | Working when configured |
-| Server sessions, refresh rotation, logout | Working |
-| Friends, requests, DMs, communities, channels | Working |
-| SSE realtime events and presence | Working |
-| Attachment uploads (image/GIF) and rendering | Working |
-| Channel rename/delete context menu | Working |
-| Riot backend endpoints (optional/gated) | Implemented; not exposed as desktop identity UI |
-| Local Riot/League process detection | Working; read-only |
-| Ten-match cache, match detail, champion insights | Backend capability; hidden from the Discord-first UI |
-| Match review and Q&A | Working from cached match statistics |
-| Rune/build presets | Working |
-| RiotBridge diagnostics and sanitized copy | Working |
-| macOS package | Built and checksummed (private preview) |
-| Windows NSIS/portable package | Built locally; verify on Windows before public release |
-| Voice chat | Working on the local network; TURN/SFU not deployed |
-| Firebase Hosting | https://disco-lol.web.app — project/status page |
-| Riot Sign-On, local League Client API | Not enabled; blocked by policy/approval |
-| Hosted API | Not deployed; desktop defaults to a local API |
+| ![Home](docs/assets/home.png) | ![Notifications](docs/assets/notifications.png) |
+
+| Game client status | Status menu |
+| --- | --- |
+| ![Game client](docs/assets/client.png) | ![Status menu](docs/assets/status-menu.png) |
+
+![RiftPilot interaction demo](docs/assets/riftpilot-demo.gif)
+
+## Architecture
+
+```text
+Electron desktop
+  ├─ REST/JSON over HTTPS  → commands, queries, uploads
+  ├─ WebSocket /gateway    → live events, presence, resume
+  ├─ SSE /v1/events        → fallback transport
+  └─ WebRTC               → voice/video signaling (SFU not deployed)
+
+Fastify API (stateless)
+  ├─ PostgreSQL            → source of truth
+  ├─ Redis                 → presence, rate limits, pub/sub, event streams
+  ├─ Resend                → account/invite email
+  └─ Local upload storage  → validated WebP images (S3/R2 pending)
+```
+
+Writes stay on REST for validation/idempotency. Realtime is event delivery only. Message sends use `clientNonce` idempotency. Access tokens are short-lived; refresh rotation has reuse detection.
 
 ## Quick start
 
-### Prerequisites
+### Requirements
 
 - Node.js 22+
 - pnpm 12+
-- Docker Desktop (for PostgreSQL and Redis)
-
-### 1. Install dependencies
+- Docker Desktop
+- Google OAuth Web client for real sign-in
 
 ```bash
 pnpm install
-```
-
-### 2. Start infrastructure
-
-```bash
 docker compose -f infrastructure/docker-compose.yml up -d
-```
-
-PostgreSQL listens on `127.0.0.1:55432` and Redis on `127.0.0.1:56379`.
-
-### 3. Configure environment
-
-```bash
 cp .env.example .env
 ```
 
-For sign-in, set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REDIRECT_URI` in the server environment. Local Google OAuth is already configured in this workspace; the redirect URI to register in Google Console is http://127.0.0.1:8787/v1/auth/google/callback. The desktop never asks for a Riot API key. Backend Riot endpoints remain disabled unless an operator explicitly configures a server key; they are not part of the desktop identity flow.
+Edit `.env` and set at minimum `DATABASE_URL`, `REDIS_URL`, and `JWT_SECRET`. For Google sign-in, set:
 
-### 4. Migrate and start the API
+```dotenv
+GOOGLE_CLIENT_ID=...
+GOOGLE_CLIENT_SECRET=...
+GOOGLE_ALLOWED_AUDIENCE=...
+GOOGLE_REDIRECT_URI=http://127.0.0.1:8787/v1/auth/google/callback
+```
+
+Google Cloud Console → Credentials → OAuth **Web application**:
+
+- Authorized redirect URI: `http://127.0.0.1:8787/v1/auth/google/callback`
+- Authorized JavaScript origin: `http://127.0.0.1:8787` (optional for server flow)
+- Scopes: `openid email profile`
+- Add your Gmail as a test user while the OAuth app is in Testing
+
+The desktop loopback URL is internal and must not be added to Google Console.
+
+### Start the backend
 
 ```bash
 pnpm --filter @riftpilot/server migrate
-pnpm --filter @riftpilot/server dev
+pnpm --filter @riftpilot/server start
+curl -sS http://127.0.0.1:8787/health
 ```
 
-The API runs on `127.0.0.1:8787` by default.
-
-### 5. Start the desktop app
+### Start the desktop client
 
 ```bash
 pnpm --filter @riftpilot/desktop dev
 ```
 
+### Invitation-only signup
+
+When `REGISTRATION_INVITE_REQUIRED=true`, new Google accounts need a one-time email code. Existing accounts can leave the invitation field blank. Invite codes are email-bound, expiring, and single-use.
+
+## Installers
+
+- macOS: `release/RiftPilot-0.3.0-mac-arm64.dmg`, `release/RiftPilot-0.3.0-mac-x64.dmg`
+- Windows: `release/RiftPilot-0.3.0-x64-setup.exe`, `release/RiftPilot-0.3.0-x64-portable.exe`
+- Checksums: `release/SHA256SUMS.txt`
+
+Local builds are unsigned. macOS distribution needs Developer ID + notarization; Windows needs code signing. See [docs/INSTALL.md](docs/INSTALL.md) for full macOS/Windows steps and the backend dependency requirements.
+
+## Documentation
+
+- [API reference](docs/API.md)
+- [Backend configuration](docs/BACKEND_CONFIGURATION.md)
+- [Installation: macOS and Windows](docs/INSTALL.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Security](docs/SECURITY.md)
+- [Riot integration boundary](docs/RIOT_INTEGRATION.md)
+- [Implementation tickets](docs/TICKETS.md)
+- [Roadmap](docs/ARCHITECTURE_ROADMAP.md)
 
 ## Validation
 
@@ -88,51 +125,19 @@ pnpm test
 pnpm build
 ```
 
-The server test suite needs the Docker services and the `riftpilot_test` database from `infrastructure/postgres-init.sql`.
+The server tests use the Docker test database. E2E uses a separate local server and a fake Google verifier only in test mode; production sign-in remains Google OIDC.
 
-### End-to-end smoke test
+## Current boundaries
 
-The local harness uses a fake Google verifier and a real backend database. It does not enable a production auth bypass.
+- Voice is local-network WebRTC; LiveKit/coturn is not deployed.
+- Uploads use base64 + local disk; S3/R2 presigned uploads and scanning are pending.
+- Full bitfield/overwrite enforcement, role-management UI, and the full permission matrix are still in progress.
+- Riot's unsupported local League Client API is not used. Auto pick/ban/rune application is not implemented.
+- Firebase Hosting is a static status page only; backend is not hosted there.
 
-```bash
-cd apps/server
-pnpm exec tsx scripts/e2e-server.ts
-```
+## Contributing
 
-In another terminal:
-
-```bash
-cd apps/desktop
-pnpm exec electron-vite build
-node tests/e2e/authenticated-smoke.mjs
-```
-
-The harness writes a short-lived refresh token to `/tmp/riftpilot-e2e-session.json` and injects it only when `RIFTPILOT_E2E=1` and the app is not packaged.
-
-## Packaging
-
-```bash
-pnpm dist:mac          # current macOS architecture
-pnpm dist:mac:arm64    # Apple Silicon
-pnpm dist:mac:x64      # Intel
-pnpm dist:win          # Windows (requires Windows or Wine)
-pnpm dist:dir          # unpacked directory build
-```
-
-Artifacts are written to `release/`. The GitHub Actions workflow at `.github/workflows/release.yml` builds macOS arm64/x64 and Windows x64, then attaches the artifacts to a tag release.
-
-Unsigned local macOS builds are ad-hoc signed. Production distribution should provide Apple Developer ID credentials and notarization secrets; Windows distribution should provide a code-signing certificate.
-
-## Documentation
-
-- `docs/PROJECT_PLAN.md`
-- `docs/ARCHITECTURE.md`
-- `docs/DEVELOPMENT.md`
-- `docs/DEBUGGING.md`
-- `docs/SECURITY.md`
-- `docs/RIOT_INTEGRATION.md`
-- `docs/DEPLOYMENT.md`
-- `docs/TASKS.md`
+Read [docs/TICKETS.md](docs/TICKETS.md). One ticket per change, tests green, RUNLOG updated. Do not commit `.env`, signing material, uploads, releases, or generated caches.
 
 ## License
 

@@ -51,16 +51,8 @@ jobs:
 
   mac:
     needs: test
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: macos-14
-            arch: arm64
-          - runner: macos-13
-            arch: x64
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
+    runs-on: macos-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -72,14 +64,14 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @riftpilot/desktop build
-      - name: Build macOS ${{ matrix.arch }}
+      - name: Build macOS arm64 and x64
         working-directory: apps/desktop
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-        run: pnpm exec electron-builder --mac --${{ matrix.arch }} --publish never
+        run: pnpm exec electron-builder --mac --arm64 --x64 --publish never
       - uses: actions/upload-artifact@v4
         with:
-          name: riftpilot-macos-${{ matrix.arch }}
+          name: riftpilot-macos
           path: release/*
 
   windows:
