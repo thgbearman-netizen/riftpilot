@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#070b14" />
+<meta name="description" content="RiftPilot is a desktop home for League communities, voice rooms, and match review." />
+<title>RiftPilot — Desktop preview</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+<div class="grid" aria-hidden="true"></div>
+<header class="shell nav">
+  <a class="brand" href="/" aria-label="RiftPilot home"><span class="mark" aria-hidden="true"><i></i></span><span>RIFTPILOT</span></a>
+  <nav aria-label="Primary"><a href="#features">Features</a><a href="#release">Release</a><a href="#status">Status</a></nav>
+  <a class="button small" href="#release">Desktop preview</a>
+</header>
+<main class="shell">
+  <section class="hero">
+    <div>
+      <span class="eyebrow"><span class="dot"></span> Private desktop preview</span>
+      <h1>Your League circle.<br /><em>One desktop.</em></h1>
+      <p class="lede">Friends, communities, voice rooms, and match review in a focused app built for the way you actually play together.</p>
+      <div class="actions"><a class="button" href="#release">Release 0.3.0 <span aria-hidden="true">↗</span></a><a class="button quiet" href="#features">See what is inside</a></div>
+      <p class="note">Electron desktop app · Google sign-in · no game password</p>
+    </div>
+    <div class="preview" aria-label="RiftPilot interface preview">
+      <div class="preview-top"><span class="tiny-dot"></span><span>RIFTPILOT</span><span class="preview-time">DESKTOP</span></div>
+      <div class="preview-body">
+        <aside class="rail"><span class="rail-mark"></span><span class="rail-icon active"></span><span class="rail-icon"></span><span class="rail-icon"></span><span class="rail-spacer"></span><span class="rail-avatar">A</span></aside>
+        <div class="panel-list">
+          <div class="panel-label">MESSAGES <span>+</span></div>
+          <div class="mini-search">Find or start a conversation</div>
+          <div class="mini-row"><span class="mini-avatar teal">B</span><span><b>Beta</b><small>Queue in five. I want to test the new draft room.</small></span><i>now</i></div>
+          <div class="mini-row"><span class="mini-avatar gold">G</span><span><b>Gamma</b><small>Your Ahri sample is looking clean.</small></span><i>1m</i></div>
+          <div class="mini-row"><span class="mini-avatar violet">D</span><span><b>Delta</b><small>Looking for a support for flex.</small></span><i>4m</i></div>
+        </div>
+        <div class="conversation">
+          <div class="conversation-head"><span class="mini-avatar teal">B</span><span><b>Beta</b><small>Online now</small></span></div>
+          <div class="bubble left"><span class="mini-avatar teal">B</span><span>Welcome to the live RiftPilot backend. This is a real SSE message.</span></div>
+          <div class="bubble right"><span>SSE is stable on this side too. Ready for the next game?</span><span class="mini-avatar rose">A</span></div>
+          <div class="bubble left"><span class="mini-avatar teal">B</span><span>Queue in five. I want to test the new draft room.</span></div>
+          <div class="composer">Message Beta <span>↵</span></div>
+        </div>
+        <aside class="profile">
+          <div class="profile-cover"></div><span class="mini-avatar teal profile-avatar">B</span><b>Beta</b><small>@beta · Online</small><p>In draft, talk later</p>
+          <div class="media-box"><span>▧</span><b>Shared media</b><small>Images and GIFs appear here.</small></div>
+        </aside>
+      </div>
+    </div>
+  </section>
+  <section id="features" class="features">
+    <div class="section-head"><span class="eyebrow">Inside the app</span><h2>Built for the group chat that actually plays.</h2></div>
+    <div class="cards">
+      <article class="card"><span class="card-number">01</span><h3>Communities that feel lived in</h3><p>Public and private channels, roles, invites, moderation, pins, reactions, and shared media in one place.</p></article>
+      <article class="card"><span class="card-number">02</span><h3>Voice without the extra tab</h3><p>Join a room, see who is speaking, mute, leave, and keep the conversation moving in the same window.</p></article>
+      <article class="card"><span class="card-number">03</span><h3>Review the games you played</h3><p>Match history and a plain-language review built from cached match data. No invented stats.</p></article>
+    </div>
+  </section>
+  <section id="release" class="release">
+    <div class="release-copy">
+      <span class="eyebrow">Release 0.3.0</span><h2>The desktop build is ready for private testing.</h2>
+      <p>macOS and Windows packages are built from the verified source. Public downloads open when the hosted API is connected, so the first sign-in works outside this machine.</p>
+      <div class="chips"><span>macOS arm64</span><span>Windows x64</span><span>Google sign-in</span><span>Realtime</span></div>
+    </div>
+    <div class="release-card"><span class="release-label">CURRENT RELEASE</span><strong>0.3.0</strong><span class="release-line"></span>
+      <dl><div><dt>Desktop shell</dt><dd>Verified</dd></div><div><dt>Chat and moderation</dt><dd>Verified</dd></div><div><dt>Voice rooms</dt><dd>Verified locally</dd></div><div><dt>Hosted API</dt><dd class="pending">Next step</dd></div></dl>
+    </div>
+  </section>
+  <section id="status" class="status">
+    <span class="eyebrow">Project status</span>
+    <div class="status-grid"><div><strong>Desktop</strong><span>Packaged</span></div><div><strong>Accounts</strong><span>Google OIDC</span></div><div><strong>Realtime</strong><span>SSE + presence</span></div><div><strong>Hosting</strong><span>Firebase</span></div></div>
+    <p class="status-note">RiftPilot is a desktop-first product. This page is the public project surface; the client connects to its configured API after sign-in.</p>
+  </section>
+</main>
+<footer class="shell footer"><span>© 2026 RiftPilot</span><span>Desktop preview · Firebase Hosting</span></footer>
+</body>
+</html>

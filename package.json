@@ -1,0 +1,35 @@
+{
+  "name": "riftpilot",
+  "version": "0.3.0",
+  "private": true,
+  "description": "RiftPilot \u2014 a Discord-inspired League of Legends desktop companion.",
+  "packageManager": "pnpm@12.4.2",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @riftpilot/desktop dev",
+    "build": "pnpm --filter @riftpilot/desktop build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "lint": "pnpm -r lint",
+    "dist:mac": "pnpm --filter @riftpilot/desktop dist:mac",
+    "dist:win": "pnpm --filter @riftpilot/desktop dist:win",
+    "dist:dir": "pnpm --filter @riftpilot/desktop dist:dir",
+    "format": "prettier --write .",
+    "dev:server": "pnpm --filter @riftpilot/server dev",
+    "dev:desktop": "pnpm --filter @riftpilot/desktop dev",
+    "migrate": "pnpm --filter @riftpilot/server migrate",
+    "dist:mac:arm64": "pnpm --filter @riftpilot/desktop dist:mac:arm64",
+    "dist:mac:x64": "pnpm --filter @riftpilot/desktop dist:mac:x64",
+    "dist:win:x64": "pnpm --filter @riftpilot/desktop dist:win:x64"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "csstype": "3.2.4",
+    "node-gyp": "^13.1.0",
+    "prettier": "^3.6.2",
+    "typescript": "^5.8.3"
+  }
+}

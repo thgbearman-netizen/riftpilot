@@ -1,0 +1,73 @@
+appId: gg.riftpilot.desktop
+protocols:
+  - name: RiftPilot Invite
+    schemes:
+      - riftpilot
+productName: RiftPilot
+copyright: Copyright 2026 RiftPilot
+asar: true
+compression: normal
+directories:
+  output: ../../release
+  buildResources: resources
+files:
+  - out/**/*
+  - package.json
+extraResources:
+  - from: resources/icon.png
+    to: icon.png
+mac:
+  category: public.app-category.games
+  icon: resources/icon.icns
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+    - target: zip
+      arch: [arm64, x64]
+  hardenedRuntime: true
+  identity: null
+  entitlements: resources/entitlements.mac.plist
+  entitlementsInherit: resources/entitlements.mac.plist
+  gatekeeperAssess: false
+  extendInfo:
+    NSMicrophoneUsageDescription: RiftPilot voice channels require microphone access when enabled.
+dmg:
+  title: RiftPilot ${version}
+  icon: resources/icon.icns
+  contents:
+    - x: 140
+      y: 220
+      type: file
+    - x: 400
+      y: 220
+      type: link
+      path: /Applications
+win:
+  icon: resources/icon.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+  artifactName: RiftPilot-${version}-${arch}-setup.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowElevation: true
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: RiftPilot
+  uninstallDisplayName: RiftPilot
+  deleteAppDataOnUninstall: false
+portable:
+  artifactName: RiftPilot-${version}-${arch}-portable.${ext}
+linux:
+  icon: resources/icon.png
+  category: Game
+  target:
+    - AppImage
+artifactName: RiftPilot-${version}-${os}-${arch}.${ext}
+publish: null

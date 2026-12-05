@@ -1,0 +1,13 @@
+import { _electron as electron } from 'playwright'
+const app = await electron.launch({ executablePath: '/Applications/RiftPilot.app/Contents/MacOS/RiftPilot', env: { ...process.env, RIFTPILOT_API_URL: 'http://127.0.0.1:8787' }, timeout: 30000 })
+const page = await app.firstWindow({ timeout: 30000 })
+await page.waitForTimeout(7000)
+const home = await page.locator('body').innerText()
+await page.evaluate(() => { window.location.hash = '#/client' })
+await page.waitForTimeout(1000)
+const client = await page.locator('body').innerText()
+await page.screenshot({ path: '/tmp/installed-client-clean.png', fullPage: true })
+console.log('INSTALLED_HOME', /sweet bear|Welcome back/.test(home))
+console.log('INSTALLED_POLICY_TEXT', /Policy first|lockfile|Gameplay automation|Control boundary|Approval required/i.test(client))
+console.log('INSTALLED_LOCAL_SESSION', /Local client|Match feed|Riot Client/i.test(client))
+await app.close()

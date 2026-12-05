@@ -1,0 +1,4 @@
+ALTER TABLE community_members ADD COLUMN IF NOT EXISTS permissions bigint NOT NULL DEFAULT 0;
+CREATE TABLE IF NOT EXISTS roles (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), community_id uuid NOT NULL REFERENCES communities(id) ON DELETE CASCADE, name text NOT NULL, permissions bigint NOT NULL DEFAULT 0, position integer NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS member_roles (community_id uuid NOT NULL, user_id uuid NOT NULL, role_id uuid NOT NULL REFERENCES roles(id) ON DELETE CASCADE, PRIMARY KEY (community_id, user_id, role_id));
+CREATE TABLE IF NOT EXISTS channel_overwrites (channel_id uuid NOT NULL REFERENCES channels(id) ON DELETE CASCADE, target_type text NOT NULL, target_id uuid NOT NULL, allow bigint NOT NULL DEFAULT 0, deny bigint NOT NULL DEFAULT 0, PRIMARY KEY (channel_id, target_type, target_id));

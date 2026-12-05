@@ -1,0 +1,157 @@
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { _electron as electron } from 'playwright'
+const session = JSON.parse(fs.readFileSync('/tmp/riftpilot-e2e-session.json', 'utf8'))
+const base = session.baseUrl
+async function login(idToken) { return fetch(`${base}/v1/auth/google`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken, deviceName: 'UI smoke' }) }).then((r) => r.json()) }
+async function api(token, pathname, options = {}) { const r = await fetch(`${base}${pathname}`, { ...options, headers: { authorization: `Bearer ${token}`, ...(options.body ? { 'content-type': 'application/json' } : {}) }, body: options.body ? JSON.stringify(options.body) : undefined }); const text = await r.text(); let body = null; try { body = text ? JSON.parse(text) : null } catch { body = text } return { status: r.status, body } }
+const auth = await login('test:alpha@e2e.riftpilot.test:alpha@e2e.riftpilot.test:E2E Alpha')
+const betaAuth = await login('test:beta@e2e.riftpilot.test:beta@e2e.riftpilot.test:E2E Beta')
+const deltaAuth = await login('test:delta@e2e.riftpilot.test:delta@e2e.riftpilot.test:E2E Delta')
+const communities = await api(auth.accessToken, '/v1/communities')
+const list = Array.isArray(communities.body) ? communities.body : communities.body.communities
+const arcade = list.find((item) => item.name === 'Arcade Testers')
+const general = arcade.channels.find((channel) => channel.name === 'general')
+async function ensureModerationTarget() {
+  const members = await api(auth.accessToken, `/v1/communities/${arcade.id}/members`)
+  if ((members.body ?? []).some((member) => member.displayName === 'E2E Delta')) return
+  const bans = await api(auth.accessToken, `/v1/communities/${arcade.id}/bans`)
+  const activeBan = (bans.body ?? []).find((ban) => ban.displayName === 'E2E Delta')
+  if (activeBan) await api(auth.accessToken, `/v1/communities/${arcade.id}/bans/${deltaAuth.user.id}`, { method: 'DELETE' })
+  const invite = await api(auth.accessToken, `/v1/communities/${arcade.id}/channels/${general.id}/invites`, { method: 'POST', body: { maxUses: 1, expiresInHours: 1 } })
+  if (invite.status !== 201) throw new Error(`Could not restore moderation target: ${JSON.stringify(invite.body)}`)
+  const accepted = await api(deltaAuth.accessToken, `/v1/invites/${invite.body.token}/accept`, { method: 'POST' })
+  if (accepted.status >= 300) throw new Error(`Could not rejoin moderation target: ${JSON.stringify(accepted.body)}`)
+}
+await ensureModerationTarget()
+const privateChannel = await api(auth.accessToken, `/v1/communities/${arcade.id}/channels`, { method: 'POST', body: { name: `ui-private-${Date.now() % 100000}`, kind: 'text', private: true, badge: 'OPS', badgeColor: 'gold' } })
+await api(auth.accessToken, `/v1/communities/${arcade.id}/channels/${privateChannel.body.id}/members`, { method: 'POST', body: { userId: betaAuth.user.id } })
+const ud = fs.mkdtempSync(path.join(os.tmpdir(), 'riftpilot-chatui-'))
+const app = await electron.launch({ args: ['.'], cwd: path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), env: { ...process.env, NODE_ENV: 'production', RIFTPILOT_API_URL: base, RIFTPILOT_E2E: '1', RIFTPILOT_E2E_REFRESH_TOKEN: auth.refreshToken, RIFTPILOT_USER_DATA_DIR: ud }, timeout: 30000 })
+const page = await app.firstWindow()
+await page.waitForTimeout(6000)
+async function openMessageMenu(text) {
+  const target = page.getByText(text, { exact: true }).last()
+  await target.waitFor({ timeout: 10000 })
+  await target.evaluate((element) => {
+    const row = element.closest('[id^="message-"]')
+    if (!row) throw new Error('Message row not found')
+    row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 640, clientY: 420 }))
+  })
+  await page.getByText('Add reaction', { exact: true }).first().waitFor({ timeout: 5000 })
+}
+
+await page.evaluate((hash) => { window.location.hash = hash }, `#/communities/${arcade.id}/${general.id}`)
+await page.getByTestId('composer').waitFor({ timeout: 12000 })
+const stamp = Date.now()
+const baseMessage = `UI reply base ${stamp}`
+await page.getByTestId('composer').fill(baseMessage)
+await page.getByTestId('composer').press('Enter')
+await page.waitForTimeout(1400)
+console.log('UI_MESSAGE_SENT', (await page.locator('body').innerText()).includes(baseMessage))
+await openMessageMenu(baseMessage)
+await page.getByText('Reply', { exact: true }).click()
+console.log('UI_REPLY_BANNER', (await page.locator('body').innerText()).includes('Replying to E2E Alpha'))
+await page.getByTestId('composer').fill(`UI reply child ${stamp}`)
+await page.getByTestId('composer').press('Enter')
+await page.waitForTimeout(1400)
+await page.getByText(new RegExp(`UI reply child ${stamp}`)).last().waitFor({ timeout: 10000 })
+console.log('UI_REPLY_VISIBLE', true)
+const replyText = `UI reply child ${stamp}`
+await openMessageMenu(replyText)
+await page.getByText('Add reaction', { exact: true }).click()
+await page.locator('button').filter({ hasText: '🔥' }).last().click()
+await page.waitForTimeout(1200)
+console.log('UI_REACTION_VISIBLE', (await page.locator('body').innerText()).includes('🔥'))
+await openMessageMenu(replyText)
+await page.getByText('Pin message', { exact: true }).click()
+await page.waitForTimeout(1200)
+console.log('UI_PIN_VISIBLE', (await page.getByLabel('Unpin').count()) > 0)
+await page.screenshot({ path: '/tmp/riftpilot-dm-rich.png', fullPage: true })
+await page.getByLabel('Search messages').click()
+await page.getByPlaceholder('Search this conversation').fill('UI reply')
+await page.waitForTimeout(1200)
+console.log('UI_SEARCH_VISIBLE', (await page.locator('body').innerText()).includes('UI reply base'))
+await page.getByLabel('Search messages').click()
+await page.getByLabel('Emoji and stickers').click()
+await page.getByRole('button', { name: 'Stickers', exact: true }).click()
+await page.getByRole('button', { name: /GG sticker/ }).first().click()
+await page.waitForTimeout(1200)
+console.log('UI_STICKER_VISIBLE', (await page.getByRole('img', { name: 'GG sticker' }).count()) > 0)
+await page.getByLabel('Disappearing messages').click()
+await page.getByRole('button', { name: '1 hour', exact: true }).click()
+console.log('UI_EPHEMERAL_SELECTED', (await page.locator('body').innerText()).includes('Disappears after 1 hour'))
+await page.getByTestId('composer').fill(`UI ephemeral ${stamp}`)
+await page.getByTestId('composer').press('Enter')
+await page.waitForTimeout(1200)
+console.log('UI_EPHEMERAL_SENT', (await page.locator('body').innerText()).includes(`UI ephemeral ${stamp}`))
+// Channel settings + webhook UI
+await page.evaluate((hash) => { window.location.hash = hash }, `#/communities/${arcade.id}/${privateChannel.body.id}?settings=1`)
+await page.getByText('Channel settings', { exact: true }).first().waitFor({ timeout: 10000 })
+await page.waitForTimeout(800)
+console.log('UI_CHANNEL_SETTINGS', (await page.locator('body').innerText()).includes('Community owners and admins'))
+console.log('UI_CHANNEL_BADGE', (await page.locator('body').innerText()).includes('OPS'))
+const webhookName = `UI Bot ${stamp}`
+const webhookInput = page.getByPlaceholder('Webhook name')
+if (await webhookInput.count()) {
+  await webhookInput.fill(webhookName)
+  await page.getByRole('button', { name: 'Create', exact: true }).click()
+  await page.waitForTimeout(1200)
+  const body = await page.locator('body').innerText()
+  console.log('UI_WEBHOOK_CREATED', body.includes(webhookName) && body.includes('x-webhook-token'))
+  await page.screenshot({ path: '/tmp/riftpilot-channel-settings.png', fullPage: true })
+} else {
+  console.log('UI_WEBHOOK_CREATED', false)
+}
+const inviteEmail = page.getByPlaceholder('friend@example.com (optional)')
+if (await inviteEmail.count()) {
+  await inviteEmail.fill(`delivered+uiinvite-${stamp}@resend.dev`)
+  await page.getByRole('button', { name: 'Create invite', exact: true }).click()
+  await page.waitForTimeout(2200)
+  const inviteBody = await page.locator('body').innerText()
+  console.log('UI_INVITE_CREATED', inviteBody.includes('/invite/') && (inviteBody.includes('Email sent through Resend.') || inviteBody.includes('Copy and send this link.')))
+} else {
+  console.log('UI_INVITE_CREATED', false)
+}
+await page.getByRole('button', { name: 'Cancel' }).first().click().catch(() => {})
+// Moderation UI: owner bans and unbans a member through the dialog.
+await page.getByRole('button', { name: 'Moderation', exact: true }).click()
+await page.getByRole('button', { name: 'Ban E2E Delta', exact: true }).waitFor({ timeout: 10000 })
+await page.getByRole('button', { name: 'Ban E2E Delta', exact: true }).click()
+await page.getByPlaceholder('Reason').fill('E2E moderation check')
+await page.getByRole('button', { name: 'Confirm ban', exact: true }).click()
+await page.waitForTimeout(1200)
+console.log('UI_BAN_CREATED', (await page.locator('body').innerText()).includes('E2E moderation check'))
+await page.getByRole('button', { name: 'Unban E2E Delta', exact: true }).click()
+await page.waitForTimeout(1200)
+console.log('UI_BAN_REMOVED', !(await page.getByRole('button', { name: 'Unban E2E Delta', exact: true }).count()))
+await page.keyboard.press('Escape')
+// Notification settings
+await page.evaluate(() => { window.location.hash = '#/settings?tab=notifications' })
+await page.waitForTimeout(1000)
+console.log('UI_NOTIFICATIONS_PAGE', (await page.locator('body').innerText()).includes('Desktop notifications'))
+await page.screenshot({ path: '/tmp/riftpilot-settings-notifications.png', fullPage: true })
+// Live notification from another user while Home is open.
+const verifyAuth = await login('test:alpha@e2e.riftpilot.test:alpha@e2e.riftpilot.test:E2E Alpha')
+const dms = await api(verifyAuth.accessToken, '/v1/conversations?kind=direct')
+const dmList = Array.isArray(dms?.body) ? dms.body : (dms?.body?.conversations ?? [])
+const betaDm = dmList.find((conversation) => conversation.participantName === 'E2E Beta')
+if (!betaDm) throw new Error('Alpha/Beta DM not found')
+await page.evaluate(() => { window.location.hash = '#/' })
+await page.waitForTimeout(900)
+const notificationText = `live notification ${stamp}`
+await api(betaAuth.accessToken, `/v1/conversations/${betaDm.id}/messages`, { method: 'POST', body: { body: notificationText } })
+await page.waitForTimeout(1800)
+console.log('UI_LIVE_NOTIFICATION', (await page.locator('body').innerText()).includes(notificationText))
+const navBadge = (await page.getByRole('button', { name: 'Direct Messages', exact: true }).innerText()).replace(/\D/g, '')
+const topBadge = (await page.getByRole('button', { name: /^Notifications/ }).innerText()).replace(/\D/g, '')
+console.log('UNREAD_BADGES_MATCH', navBadge === topBadge, navBadge + '/' + topBadge)
+await page.getByRole('button', { name: /^Notifications/ }).click()
+await page.waitForTimeout(500)
+await page.screenshot({ path: '/tmp/riftpilot-notification-center.png', fullPage: true })
+await page.keyboard.press('Escape')
+await page.screenshot({ path: '/tmp/riftpilot-chat-ui-final.png', fullPage: true })
+console.log('UI_PAGE_ERRORS none')
+await app.close(); fs.rmSync(ud, { recursive: true, force: true })

@@ -1,0 +1,12 @@
+import { _electron as electron } from 'playwright'
+const app = await electron.launch({ args: ['.'], cwd: '/Users/abd/riftpilot/apps/desktop', env: { ...process.env, NODE_ENV: 'production', RIFTPILOT_API_URL: 'http://127.0.0.1:8787' }, timeout: 30000 })
+const page = await app.firstWindow({ timeout: 30000 })
+await page.waitForTimeout(7000)
+await page.screenshot({ path: '/tmp/icons-home.png', fullPage: true })
+await page.locator('header').getByLabel(/Notifications/).click()
+await page.waitForTimeout(500)
+await page.screenshot({ path: '/tmp/icons-notifications.png', fullPage: true })
+await page.keyboard.press('Escape')
+const labels = await page.getByRole('button').evaluateAll((buttons) => buttons.map((button) => button.innerText.trim()).filter(Boolean).filter((text) => /messages|friends|view all|community/i.test(text)).slice(0, 12))
+console.log('BUTTON_LABELS', JSON.stringify(labels))
+await app.close()
