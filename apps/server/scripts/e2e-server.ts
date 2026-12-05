@@ -36,7 +36,7 @@ const config = loadConfig({
   uploadsDir: path.resolve(process.cwd(), 'uploads-e2e'),
   riotApiKey: '',
   logLevel: 'warn',
-  registrationInviteRequired: false,
+  registrationActivationRequired: false,
 })
 const database = createDatabase(databaseUrl, { max: 10 })
 const redis = new RedisService(redisUrl)

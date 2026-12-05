@@ -33,7 +33,7 @@ Source of truth: `apps/server/src/config.ts`, `apps/server/src/app.ts`, `.env.ex
 | `GOOGLE_CLIENT_ID` | OAuth | empty | Google Web OAuth client ID |
 | `GOOGLE_CLIENT_SECRET` | OAuth | empty | Google Web OAuth secret |
 | `GOOGLE_ALLOWED_AUDIENCE` | OAuth | empty | Expected ID-token audience |
-| `REGISTRATION_INVITE_REQUIRED` | Registration | `false` | When true, new accounts require email activation (the name is retained for compatibility) |
+| `REGISTRATION_ACTIVATION_REQUIRED` | Registration | `true` | New accounts must verify a 6-digit email code; `REGISTRATION_INVITE_REQUIRED` is accepted as a legacy fallback |
 | `GOOGLE_REDIRECT_URI` | OAuth | `http://127.0.0.1:8787/v1/auth/google/callback` | Must exactly match Google Console |
 | `RIOT_API_KEY` | Riot | empty | Official Riot API key; never send to renderer |
 | `RIOT_REGIONAL_ROUTE` | No | `americas` | Riot regional routing |
@@ -42,7 +42,7 @@ Source of truth: `apps/server/src/config.ts`, `apps/server/src/app.ts`, `.env.ex
 | `TRUST_PROXY` | No | false | Trust proxy headers; only behind a trusted proxy |
 | `SSE_HEARTBEAT_MS` | No | `20000` | SSE keepalive interval |
 | `SSE_EVENT_RETENTION_DAYS` | No | `7` | Durable event replay retention |
-| `REGISTRATION_INVITE_REQUIRED` | No | false | Set `true` to require a one-time email code for new accounts |
+| `REGISTRATION_ACTIVATION_REQUIRED` | No | true | Require the 6-digit email activation code for new accounts |
 
 Do not commit real secrets. `.env` is mode `600` locally and is not part of reports.
 
@@ -88,7 +88,7 @@ Backfill should be run once after the Snowflake columns exist. It is safe to re-
 - Attachment URLs are signed; MIME/size/magic checks and Sharp normalization apply.
 - Message retention deletes database messages older than 30 days and unreferenced private attachment files.
 - `GET /v1/me`, private profiles, presence hiding, activity hiding, and friend-request permissions are server-enforced.
-- `REGISTRATION_INVITE_REQUIRED=true` gates new account creation only, not existing sign-in.
+- `REGISTRATION_ACTIVATION_REQUIRED=true` gates new account creation only, not existing sign-in.
 
 ## Tests
 
@@ -122,7 +122,7 @@ It uses a separate database and resets/truncates fixture tables.
 ## macOS install
 
 1. Start the backend and confirm `curl -sS http://127.0.0.1:8787/health`.
-2. Install `release/RiftPilot-0.4.1-mac-arm64.dmg` or copy `release/mac-arm64/RiftPilot.app` to `/Applications`.
+2. Install `release/RiftPilot-0.4.2-mac-arm64.dmg` or copy `release/mac-arm64/RiftPilot.app` to `/Applications`.
 3. The local build is unsigned; arm64/x64 artifacts are architecture-specific.
 4. Launch and sign in with Google. Existing accounts open directly; new accounts see the activation screen and enter the emailed 6-digit code.
 5. If Google returns to the browser with no app focus, verify `riftpilot://` registration and the loopback callback are reachable.
@@ -130,7 +130,7 @@ It uses a separate database and resets/truncates fixture tables.
 ## Windows install
 
 1. Start the backend and confirm the API URL is reachable from the Windows host.
-2. Run `RiftPilot-0.4.1-x64-setup.exe` (NSIS) or `RiftPilot-0.4.1-x64-portable.exe`.
+2. Run `RiftPilot-0.4.2-x64-setup.exe` (NSIS) or `RiftPilot-0.4.2-x64-portable.exe`.
 3. If the API is not on `127.0.0.1:8787`, set `RIFTPILOT_API_URL` for the app/process.
 4. Windows Firewall must allow the API/WebSocket port.
 5. The Windows installer is not code-signed; SmartScreen may warn.

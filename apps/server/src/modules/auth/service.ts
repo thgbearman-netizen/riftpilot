@@ -3,9 +3,9 @@ import type { AuthResult, RefreshResult, SessionInfo } from '@riftpilot/shared'
 import type { AppConfig } from '../../config.ts'
 import type { EmailService } from '../../lib/email.ts'
 import type { Database, DatabaseHandle } from '../../db/client.ts'
-import { desktopAuthCodes, pendingRegistrationHandoffs, pendingRegistrations, registrationInvites, sessions, users } from '../../db/schema.ts'
+import { desktopAuthCodes, pendingRegistrationHandoffs, pendingRegistrations, sessions, users } from '../../db/schema.ts'
 import { createOpaqueToken, handleCandidate, handleSeed, hashIp, sha256, uuid } from '../../lib/crypto.ts'
-import { randomInt, timingSafeEqual } from 'node:crypto'
+import { createHmac, randomInt, timingSafeEqual } from 'node:crypto'
 import { conflict, forbidden, tooManyRequests, unauthorized } from '../../lib/errors.ts'
 import type { GoogleIdentity, GoogleIdentityVerifier } from '../../lib/google-auth.ts'
 import type { RedisService } from '../../lib/redis.ts'
@@ -21,6 +21,10 @@ function normalizeEmail(value: string): string {
 
 function newActivationCode(): string {
   return String(randomInt(100000, 999999))
+}
+
+function activationCodeHash(code: string, version: number, pepper: string): string {
+  return version >= 2 ? createHmac('sha256', pepper).update(code).digest('hex') : sha256(code)
 }
 
 function isUniqueViolation(error: unknown): boolean {
@@ -136,7 +140,7 @@ export class AuthService {
       if (!updated) throw conflict('Could not link this Google account.')
       return { user: updated }
     }
-    if (!this.config.registrationInviteRequired) {
+    if (!this.config.registrationActivationRequired) {
       return { user: await this.createUserFromIdentity(identity) }
     }
 
@@ -151,7 +155,8 @@ export class AuthService {
         displayName: identity.name,
         avatarUrl: identity.picture,
         emailVerified: identity.emailVerified,
-        codeHash: sha256(code),
+        codeHash: activationCodeHash(code, 2, this.config.activationCodePepper),
+        codeVersion: 2,
         expiresAt,
       }).returning()
       return inserted
@@ -244,7 +249,6 @@ export class AuthService {
       | { kind: 'linked' }
     let outcome: Outcome | undefined
     let lastError: unknown
-    const codeHash = sha256(code)
     for (let attempt = 0; attempt < 3; attempt += 1) {
       try {
         outcome = await this.db.transaction(async (tx) => {
@@ -253,7 +257,8 @@ export class AuthService {
           if (!pending) return { kind: 'missing' } as const
           if (pending.expiresAt.getTime() <= Date.now()) return { kind: 'expired' } as const
           if (pending.attempts >= 5) return { kind: 'attempts' } as const
-          const valid = pending.codeHash.length === codeHash.length && timingSafeEqual(Buffer.from(pending.codeHash), Buffer.from(codeHash))
+          const expectedHash = activationCodeHash(code, pending.codeVersion, this.config.activationCodePepper)
+          const valid = pending.codeHash.length === expectedHash.length && timingSafeEqual(Buffer.from(pending.codeHash), Buffer.from(expectedHash))
           if (!valid) {
             await tx.update(pendingRegistrations).set({ attempts: pending.attempts + 1 }).where(eq(pendingRegistrations.id, pending.id))
             return { kind: 'invalid', left: Math.max(0, 4 - pending.attempts) } as const
@@ -338,7 +343,7 @@ export class AuthService {
       if (pending.sends >= 5) return { kind: 'limit' } as const
       const code = newActivationCode()
       const expiresAt = new Date(Date.now() + 10 * 60_000)
-      await tx.update(pendingRegistrations).set({ codeHash: sha256(code), expiresAt, sends: pending.sends + 1, lastSentAt: new Date(), attempts: 0 }).where(eq(pendingRegistrations.id, pendingId))
+      await tx.update(pendingRegistrations).set({ codeHash: activationCodeHash(code, 2, this.config.activationCodePepper), codeVersion: 2, expiresAt, sends: pending.sends + 1, lastSentAt: new Date(), attempts: 0 }).where(eq(pendingRegistrations.id, pendingId))
       return { kind: 'ok', email: pending.email, code, expiresAt } as const
     })
     if (outcome.kind === 'missing') throw unauthorized('Registration session not found.', 'registration_not_found')
@@ -348,26 +353,6 @@ export class AuthService {
     const emailSent = await this.email.sendActivationCode(outcome.email, { code: outcome.code, expiresAt: outcome.expiresAt.toISOString() })
     if (!emailSent) throw conflict('We could not resend the activation email. Try again.', 'activation_email_failed')
     return { expiresAt: outcome.expiresAt.toISOString(), emailSent }
-  }
-
-  async createRegistrationInvite(createdBy: string, email: string): Promise<{ email: string; expiresAt: string; emailSent: boolean; code?: string }> {
-    const normalized = email.trim().toLowerCase()
-    const existing = await this.db.select({ id: users.id }).from(users).where(sql`lower(btrim(${users.email})) = ${normalized}`).limit(1)
-    if (existing.length) throw conflict('That email already has a RiftPilot account.', 'email_already_registered')
-    const code = createOpaqueToken(12)
-    const expiresAt = new Date(Date.now() + 24 * 3_600_000)
-    await this.db.insert(registrationInvites).values({ email: normalized, codeHash: sha256(code), createdBy, expiresAt })
-    const inviter = await this.db.select({ displayName: users.displayName }).from(users).where(eq(users.id, createdBy)).limit(1)
-    const emailSent = await this.email.sendRegistrationInvite(normalized, { code, expiresAt: expiresAt.toISOString(), inviterName: inviter[0]?.displayName ?? 'A RiftPilot member' })
-    return { email: normalized, expiresAt: expiresAt.toISOString(), emailSent, ...(!emailSent ? { code } : {}) }
-  }
-
-  private async consumeRegistrationInvite(email: string, codeHash: string): Promise<void> {
-    const consumed = await this.database.pool.query(
-      "UPDATE registration_invites SET used_at = now() WHERE email = $1 AND code_hash = $2 AND used_at IS NULL AND expires_at > now() RETURNING id",
-      [email.trim().toLowerCase(), codeHash],
-    )
-    if (!consumed.rowCount) throw forbidden('This invitation code is invalid, expired, or already used.', 'registration_invite_invalid')
   }
 
   private async authResultFromSession(user: UserRow, session: SessionRow, refreshToken: string): Promise<AuthResult> {

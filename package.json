@@ -1,6 +1,6 @@
 {
   "name": "riftpilot",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "private": true,
   "description": "RiftPilot \u2014 a Discord-inspired League of Legends desktop companion.",
   "packageManager": "pnpm@12.4.2",

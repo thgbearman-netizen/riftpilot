@@ -358,20 +358,6 @@ export const cacheEntries = pgTable(
 )
 
 
-export const registrationInvites = pgTable(
-  'registration_invites',
-  {
-    id: uuid('id').defaultRandom().primaryKey(),
-    email: text('email').notNull(),
-    codeHash: text('code_hash').notNull(),
-    createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
-    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
-    usedAt: timestamp('used_at', { withTimezone: true }),
-    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-  },
-  (table) => [uniqueIndex('registration_invites_code_uq').on(table.codeHash), index('registration_invites_email_idx').on(table.email)],
-)
-
 export const pendingRegistrations = pgTable('pending_registrations', {
   id: uuid('id').defaultRandom().primaryKey(),
   googleSub: text('google_sub').notNull(),
@@ -380,6 +366,7 @@ export const pendingRegistrations = pgTable('pending_registrations', {
   avatarUrl: text('avatar_url'),
   emailVerified: boolean('email_verified').notNull().default(false),
   codeHash: text('code_hash').notNull(),
+  codeVersion: integer('code_version').notNull().default(1),
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
   attempts: integer('attempts').notNull().default(0),
   sends: integer('sends').notNull().default(1),
@@ -404,7 +391,6 @@ export const oauthTransactions = pgTable(
     browserState: text('browser_state').notNull(),
     returnUri: text('return_uri').notNull(),
     codeVerifier: text('code_verifier').notNull(),
-    registrationInviteHash: text('registration_invite_hash'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
     consumedAt: timestamp('consumed_at', { withTimezone: true }),

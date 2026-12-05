@@ -259,11 +259,6 @@ export function registerIpcHandlers(deps: Dependencies): void {
     return serverClient.request('/v1/auth/registration/resend', { method: 'POST', body, auth: false, retry: false })
   })
 
-  handle('auth:registration-invite', async (payload) => {
-    const body = z.object({ email: z.string().trim().email().max(200) }).parse(payload)
-    return serverClient.request('/v1/auth/registration-invites', { method: 'POST', body, auth: true })
-  })
-
   handle('auth:restore', async (): Promise<AuthSession | null> => {
     const restored = serverClient.hasSession || (await serverClient.restore())
     if (!restored) return null

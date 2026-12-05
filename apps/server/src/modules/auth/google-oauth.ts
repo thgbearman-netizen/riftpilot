@@ -55,7 +55,7 @@ export class GoogleOAuthService {
     return parsed
   }
 
-  async start(returnUri: string, desktopState: string, inviteCode?: string): Promise<string> {
+  async start(returnUri: string, desktopState: string): Promise<string> {
     this.assertConfigured()
     if (desktopState.length < 20 || desktopState.length > 200) throw badRequest('Invalid desktop state.', 'invalid_state')
     const parsed = this.validateReturnUri(returnUri)
@@ -69,7 +69,6 @@ export class GoogleOAuthService {
       desktopState,
       returnUri: parsed.toString(),
       codeVerifier,
-      registrationInviteHash: inviteCode ? sha256(inviteCode) : null,
       expiresAt,
     })
     const params = new URLSearchParams({

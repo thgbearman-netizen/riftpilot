@@ -47,7 +47,7 @@ export async function createTestContext(): Promise<TestContext> {
     googleClientId: 'test-client-id',
     googleAllowedAudience: 'test-client-id',
     riotApiKey: '',
-    registrationInviteRequired: false,
+    registrationActivationRequired: false,
     logLevel: 'silent',
   })
   const database = createDatabase(TEST_DATABASE_URL, { max: 5 })
@@ -82,7 +82,6 @@ export async function closeTestContext(context: TestContext): Promise<void> {
 export async function resetDatabase(context: TestContext): Promise<void> {
   await context.database.pool.query('TRUNCATE users CASCADE')
   await context.database.pool.query('TRUNCATE pending_registrations CASCADE')
-  await context.database.pool.query('TRUNCATE registration_invites CASCADE')
   await context.database.pool.query('TRUNCATE cache_entries')
   await context.database.pool.query('TRUNCATE oauth_transactions')
   await context.redis.client.flushdb()

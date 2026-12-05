@@ -7,7 +7,6 @@ import { clientIp, userAgent } from '../../lib/http.ts'
 import { tooManyRequests } from '../../lib/errors.ts'
 
 const startQuery = z.object({
-  invite_code: z.string().min(8).max(200).optional(),
   return_uri: z.string().url().max(2000),
   state: z.string().min(20).max(200),
 })
@@ -38,7 +37,7 @@ export function registerOAuthRoutes(
     const query = startQuery.parse(request.query)
     const rate = await redis.consume(`oauth-start:${clientIp(request)}`, 30, 600)
     if (!rate.allowed) throw tooManyRequests('Too many sign-in attempts.', rate.retryAfter)
-    const redirect = await oauth.start(query.return_uri, query.state, query.invite_code)
+    const redirect = await oauth.start(query.return_uri, query.state)
     return reply.redirect(redirect, 302)
   })
 

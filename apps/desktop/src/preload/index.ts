@@ -30,7 +30,6 @@ const api: RiftPilotApi = {
     googleSignIn: () => invoke('auth:google'),
     verifyRegistration: (pendingId, code) => invoke('auth:verify-registration', { pendingId, code }),
     resendRegistration: (pendingId) => invoke('auth:resend-registration', { pendingId }),
-    createRegistrationInvite: (email) => invoke('auth:registration-invite', { email }),
     restore: () => invoke('auth:restore'),
     logout: (allDevices) => invoke('auth:logout', { allDevices }),
     updateProfile: (input) => invoke('auth:update-profile', input),

@@ -98,20 +98,6 @@ export class EmailService {
     return result.ok
   }
 
-  async sendRegistrationInvite(to: string, input: { code: string; expiresAt: string; inviterName: string }): Promise<boolean> {
-    const code = escapeHtml(input.code)
-    const expires = escapeHtml(new Date(input.expiresAt).toLocaleString())
-    const inviter = escapeHtml(input.inviterName)
-    const result = await this.send({
-      to,
-      kind: 'registration_invite',
-      subject: 'Your RiftPilot invitation code',
-      html: `<div style="background:#070b14;color:#f4f1f7;padding:32px;font-family:Inter,Arial,sans-serif"><p style="color:#ff8a8d;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase">RiftPilot invitation</p><h1 style="margin:8px 0 10px;font-size:24px">${inviter} invited you in.</h1><p style="color:#a7aec1;line-height:1.6">Use this one-time code during your first Google sign-in. It expires ${expires} and stops working after the first successful registration.</p><p style="margin:22px 0;padding:14px;border:1px solid rgba(87,226,194,.25);background:rgba(87,226,194,.08);font:700 20px/1.2 monospace;letter-spacing:.12em;color:#dffcf4">${code}</p><p style="color:#7d869d;font-size:12px">If you did not expect this, ignore the email.</p></div>`,
-      text: `RiftPilot invitation from ${input.inviterName}. One-time code: ${input.code}. Expires ${input.expiresAt}.`,
-    })
-    return result.ok
-  }
-
   async sendChannelInvite(to: string, input: { communityName: string; channelName: string; inviterName: string; url: string; expiresAt: string; maxUses: number }): Promise<boolean> {
     const community = escapeHtml(input.communityName)
     const channel = escapeHtml(input.channelName)

@@ -30,5 +30,5 @@ RiftPilot uses verified Google identity, a short-lived access JWT, and a rotatin
 ## Deliberate boundaries
 
 - The desktop keeps bearer tokens in the OS secure store rather than browser cookies. CSRF cookies are therefore not part of this design.
-- The old registration-invite route remains for compatibility but is not used to authorize new registration.
+- The old registration-invite routes, desktop IPC, Settings card, and email template are retired. The historical table/migration remains only for data compatibility.
 - Automatic Riot pick/ban/spell actions are not part of this auth change.

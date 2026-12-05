@@ -12,7 +12,6 @@ import { sha256 } from '../../lib/crypto.ts'
 const googleSchema = z.object({
   idToken: z.string().min(20).max(20_000),
   deviceName: z.string().trim().min(1).max(80).optional(),
-  inviteCode: z.string().trim().min(8).max(200).optional(),
 })
 
 const refreshSchema = z.object({
@@ -26,10 +25,6 @@ const logoutSchema = z.object({
 
 const sessionParamSchema = z.object({
   sessionId: z.string().uuid(),
-})
-
-const registrationInviteSchema = z.object({
-  email: z.string().trim().email().max(200),
 })
 
 export function registerAuthRoutes(app: FastifyInstance, auth: AuthService, redis: RedisService, config: AppConfig): void {
@@ -86,15 +81,6 @@ export function registerAuthRoutes(app: FastifyInstance, auth: AuthService, redi
     if (!rate.allowed) throw tooManyRequests('Too many sign-out attempts.', rate.retryAfter)
     await auth.logout(context.userId, context.sessionId, body.allDevices)
     return reply.status(204).send()
-  })
-
-  app.post('/v1/auth/registration-invites', { preHandler: guard }, async (request, reply) => {
-    const context = requireAuth(request)
-    const rate = await redis.consume(`registration-invites:${context.userId}`, 10, 600)
-    if (!rate.allowed) throw tooManyRequests('Too many invitation attempts.', rate.retryAfter)
-    const body = registrationInviteSchema.parse(request.body)
-    const result = await auth.createRegistrationInvite(context.userId, body.email)
-    return reply.status(201).send(result)
   })
 
   app.get('/v1/auth/sessions', { preHandler: guard }, async (request) => {

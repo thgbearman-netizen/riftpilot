@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { createHash, randomUUID } from 'node:crypto'
+import { createHash, createHmac, randomUUID } from 'node:crypto'
 import type { TestContext } from './helpers.ts'
 import { closeTestContext, createTestContext, login, resetDatabase } from './helpers.ts'
 
@@ -19,14 +19,18 @@ async function insertPending(input: {
   expiresInMinutes?: number
   lastSentAt?: string
   sends?: number
+  codeVersion?: number
 } = {}): Promise<{ id: string; code: string }> {
   const id = input.id ?? randomUUID()
   const code = input.code ?? '123456'
-  const hash = createHash('sha256').update(code).digest('hex')
+  const version = input.codeVersion ?? 1
+  const hash = version >= 2
+    ? createHmac('sha256', context.config.activationCodePepper).update(code).digest('hex')
+    : createHash('sha256').update(code).digest('hex')
   await context.database.pool.query(
-    `INSERT INTO pending_registrations (id, google_sub, email, display_name, email_verified, code_hash, expires_at, last_sent_at, sends)
-     VALUES ($1, $2, $3, 'Pending User', true, $4, now() + ($5 || ' minutes')::interval, $6::timestamptz, $7)`,
-    [id, input.sub ?? `sub-${id}`, input.email ?? `pending-${id}@example.com`, hash, String(input.expiresInMinutes ?? 10), input.lastSentAt ?? new Date().toISOString(), input.sends ?? 1],
+    `INSERT INTO pending_registrations (id, google_sub, email, display_name, email_verified, code_hash, code_version, expires_at, last_sent_at, sends)
+     VALUES ($1, $2, $3, 'Pending User', true, $4, $5, now() + ($6 || ' minutes')::interval, $7::timestamptz, $8)`,
+    [id, input.sub ?? `sub-${id}`, input.email ?? `pending-${id}@example.com`, hash, version, String(input.expiresInMinutes ?? 10), input.lastSentAt ?? new Date().toISOString(), input.sends ?? 1],
   )
   return { id, code }
 }
@@ -147,7 +151,7 @@ describe('Google-only authentication', () => {
   })
 
   it('verifies a pending registration and creates the session', async () => {
-    context.config.registrationInviteRequired = true
+    context.config.registrationActivationRequired = true
     const pendingId = randomUUID()
     const code = '123456'
     const hash = createHash('sha256').update(code).digest('hex')
@@ -162,7 +166,7 @@ describe('Google-only authentication', () => {
       expect(verified.json().user.email).toBe('new-account@example.com')
       expect(verified.json().accessToken).toBeTruthy()
     } finally {
-      context.config.registrationInviteRequired = false
+      context.config.registrationActivationRequired = false
     }
   })
 
@@ -177,7 +181,7 @@ describe('Google-only authentication', () => {
 
 describe('Authentication hardening', () => {
   it('creates exactly one user when two verification requests race', async () => {
-    context.config.registrationInviteRequired = true
+    context.config.registrationActivationRequired = true
     try {
       const pending = await insertPending({ email: 'race@example.com' })
       const [first, second] = await Promise.all([
@@ -188,7 +192,7 @@ describe('Authentication hardening', () => {
       const users = await context.database.pool.query('SELECT count(*)::int AS count FROM users WHERE email = $1', ['race@example.com'])
       expect(users.rows[0].count).toBe(1)
     } finally {
-      context.config.registrationInviteRequired = false
+      context.config.registrationActivationRequired = false
     }
   })
 
@@ -246,6 +250,17 @@ describe('Authentication hardening', () => {
       context.app.inject({ method: 'POST', url: '/v1/auth/desktop/exchange', payload: { code } }),
     ])
     expect([first.statusCode, second.statusCode].sort()).toEqual([200, 401])
+  })
+
+  it('accepts HMAC-versioned activation codes', async () => {
+    context.config.registrationActivationRequired = true
+    try {
+      const pending = await insertPending({ email: 'hmac@example.com', codeVersion: 2 })
+      const response = await context.app.inject({ method: 'POST', url: '/v1/auth/registration/verify', payload: { pendingId: pending.id, code: pending.code } })
+      expect(response.statusCode).toBe(200)
+    } finally {
+      context.config.registrationActivationRequired = false
+    }
   })
 
   it('revokes the server session on logout', async () => {

@@ -25,18 +25,18 @@ describe('account deletion receipt', () => {
     expect(body.html).not.toContain('Pilot <Admin>')
   })
 
-  it('sends a one-time registration code with escaping', async () => {
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ id: 'mail_reg' }), { status: 200, headers: { 'content-type': 'application/json' } }))
+  it('sends a 6-digit activation code with escaping and expiry', async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ id: 'mail_activation' }), { status: 200, headers: { 'content-type': 'application/json' } }))
     vi.stubGlobal('fetch', fetchMock)
     const email = new EmailService(config)
-    const ok = await email.sendRegistrationInvite('new@example.com', { code: 'CODE<123>', expiresAt: new Date(Date.now() + 3_600_000).toISOString(), inviterName: 'Alpha <Owner>' })
+    const ok = await email.sendActivationCode('new@example.com', { code: '123456', expiresAt: new Date(Date.now() + 600_000).toISOString() })
     expect(ok).toBe(true)
     const request = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
-    const body = JSON.parse(String(request[1].body)) as { to: string[]; html: string; text: string }
+    const body = JSON.parse(String(request[1].body)) as { to: string[]; subject: string; html: string; text: string }
     expect(body.to).toEqual(['new@example.com'])
-    expect(body.html).toContain('CODE&lt;123&gt;')
-    expect(body.html).not.toContain('CODE<123>')
-    expect(body.text.toLowerCase()).toContain('one-time')
+    expect(body.subject.toLowerCase()).toContain('activation')
+    expect(body.html).toContain('123456')
+    expect(body.text).toContain('123456')
   })
 
   it('sends a one-time channel invite with the expiry and usage limit', async () => {

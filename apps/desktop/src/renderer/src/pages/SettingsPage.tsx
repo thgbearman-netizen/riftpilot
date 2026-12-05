@@ -19,7 +19,6 @@ import {
   Settings2,
   Shield,
   Trash2,
-  UserPlus,
   UserRound,
   Volume2,
 } from 'lucide-react'
@@ -121,18 +120,6 @@ function ProfilePanel() {
   const [favorites, setFavorites] = useState<string[]>(user.favoriteChampions)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
-  const [inviteEmail, setInviteEmail] = useState('')
-  const [inviting, setInviting] = useState(false)
-
-  const invite = async () => {
-    setInviting(true)
-    try {
-      const result = await window.riftpilot.auth.createRegistrationInvite(inviteEmail)
-      setInviteEmail('')
-      toast.success(result.emailSent ? 'Invitation sent.' : 'Invitation created, but email delivery is not configured.')
-    } catch (error) { toast.error(getErrorMessage(error)) } finally { setInviting(false) }
-  }
-
   const save = async () => {
     setSaving(true)
     setSaved(false)
@@ -191,14 +178,6 @@ function ProfilePanel() {
             </div>
           </div>
           <div className="flex justify-end"><Button variant="primary" onClick={() => void save()} disabled={saving}>{saving ? <Loader2 size={14} className="animate-spin" /> : saved ? <Check size={14} /> : <Save size={14} />} {saved ? 'Saved' : 'Save'}</Button></div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader><div><CardTitle>Invite a new account</CardTitle><CardDescription>Send a one-time registration code to an email address.</CardDescription></div><UserPlus size={16} className="text-[#57e2c2]" /></CardHeader>
-        <CardContent className="flex flex-wrap items-end gap-2 pt-3">
-          <div className="min-w-[220px] flex-1"><Field label="Email address"><Input value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} placeholder="friend@example.com" type="email" /></Field></div>
-          <Button variant="primary" size="sm" disabled={inviting || !inviteEmail.trim()} onClick={() => void invite()}>{inviting ? <Loader2 size={12} className="animate-spin" /> : <UserPlus size={12} />} Send invite</Button>
         </CardContent>
       </Card>
 

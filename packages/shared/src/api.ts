@@ -71,7 +71,6 @@ export interface RiftPilotApi {
     googleSignIn(): Promise<AuthSession | { pending: PendingRegistration }>
     verifyRegistration(pendingId: string, code: string): Promise<AuthSession>
     resendRegistration(pendingId: string): Promise<{ expiresAt: string; emailSent: boolean }>
-    createRegistrationInvite(email: string): Promise<{ email: string; expiresAt: string; emailSent: boolean; code?: string }>
     restore(): Promise<AuthSession | null>
     logout(allDevices?: boolean): Promise<void>
     updateProfile(input: UpdateProfileInput): Promise<UserProfile>

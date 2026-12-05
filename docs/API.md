@@ -34,17 +34,18 @@ The URL must be issued by `/v1/uploads/message`; `exp` and `sig` are enforced. R
 
 | Method | Path | Auth | Body / query |
 |---|---|---:|---|
-| GET | `/v1/auth/google/start` | No | Query: `return_uri` (loopback or `riftpilot://auth/callback`), `state`, optional `invite_code` |
+| GET | `/v1/auth/google/start` | No | Query: `return_uri` (loopback or `riftpilot://auth/callback`), `state` |
 | GET | `/v1/auth/google/callback` | No | Google callback query: `code`, `state`, `error`, `error_description` |
 | POST | `/v1/auth/desktop/exchange` | No | `{code}` desktop handoff; one-use |
-| POST | `/v1/auth/google` | No | `{idToken, deviceName?, inviteCode?}` direct Google id-token login |
+| POST | `/v1/auth/google` | No | `{idToken, deviceName?}` direct Google id-token login |
 | POST | `/v1/auth/refresh` | No | `{refreshToken, deviceName?}`; rotation with reuse detection |
 | POST | `/v1/auth/logout` | Yes | `{allDevices?:boolean}` |
-| POST | `/v1/auth/registration-invites` | Yes | `{email}`; creates one-time registration invitation |
+| POST | `/v1/auth/registration/verify` | No | `{pendingId, code}`; creates user/session after 6-digit verification |
+| POST | `/v1/auth/registration/resend` | No | `{pendingId}`; rotates the activation code |
 | GET | `/v1/auth/sessions` | Yes | List sessions; current session marked |
 | DELETE | `/v1/auth/sessions/:sessionId` | Yes | Revoke one owned session |
 
-- New accounts require a registration invitation when `REGISTRATION_INVITE_REQUIRED=true`.
+- New accounts require the 6-digit email activation flow. The legacy invitation endpoints are retired.
 - The desktop flow uses a loopback callback as primary and `riftpilot://auth/callback` as a deep-link path.
 - Google OAuth uses state, PKCE, nonce/audience validation, one-use desktop handoff codes, and encrypted refresh storage on the client.
 
