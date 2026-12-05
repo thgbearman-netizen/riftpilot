@@ -23,6 +23,10 @@ All commands below were executed from `/Users/abd/riftpilot`.
 | 2026-12-04 | Final `pnpm test` | PASS — shared 5, desktop 11, server 26 |
 | 2026-12-04 | Final clean-seed suites | PASS — auth, voice, security 26/26; chat passed on rerun after one sticker-picker timing flake |
 | 2026-12-04 | SHA-256 verification | PASS — `shasum -a 256 -c SHA256SUMS.txt` all six artifacts OK |
+| 2026-12-05 | Email activation registration | PASS — new Google identities create a pending registration; 6-digit SHA-256 code; verify creates user/session; attempts, expiry, resend cooldown, and rate limits covered |
+| 2026-12-05 | Full test suite after activation | PASS — shared 5, desktop 21, server 53 |
+| 2026-12-05 | Railway deployment 0.4.0 | PASS — migrations applied atomically; `/health` 200; Google configured; verify/resend routes return expected 401 for unknown pending IDs |
+| 2026-12-05 | Installed macOS 0.4.0 | PASS — arm64 app installed and ad-hoc signed; production API config; login screen shows only Continue with Google, no invite field |
 
 | 2026-12-04 | Real Google OAuth (Web client) | PASS — callback `http://127.0.0.1:8787/v1/auth/google/callback`; real Gmail consent completed; session assigned and restored after reload; DB shows verified email, Google subject, one active session, one consumed OAuth transaction |
 | 2026-12-04 | OAuth deep-link flow | PASS — real re-auth completed through `riftpilot://auth/callback`; one-use code consumed, session restored, SSE connected, Home visible; no localhost success-page stopping point |
@@ -123,11 +127,11 @@ All commands below were executed from `/Users/abd/riftpilot`.
 
 ## Deployment facts
 
-- Firebase Hosting serves the public project/status page. It does not run the Fastify API.
-- The desktop client still defaults to a local API. Public installer distribution is intentionally not opened until a permanent API host is available.
-- Firebase Storage and Firebase Functions are not configured.
+- The Fastify API, PostgreSQL, Redis, and the persistent upload volume run on Railway; production API is `https://api-production-ced1b700.up.railway.app`.
+- Firebase Hosting serves the public project/status page only.
+- The installed desktop app reads packaged `app-config.json` and points at the production Railway API.
+- Google OAuth callback is `https://api-production-ced1b700.up.railway.app/v1/auth/google/callback`; new accounts use email activation after Google consent.
 - TURN/SFU is not deployed; voice is verified only on the same network.
-- Real Google consent is exercised locally with the configured Web OAuth client; the new callback auto-focus/close path needs a final manual browser retry.
 - Packages are unsigned because no code-signing certificate is configured.
 - Firebase Hosting and the desktop client are separate deployment surfaces.
 
@@ -142,11 +146,11 @@ All commands below were executed from `/Users/abd/riftpilot`.
 
 ## Artifacts
 
-- `release/RiftPilot-0.3.0-mac-arm64.dmg`
-- `release/RiftPilot-0.3.0-mac-x64.dmg`
-- `release/RiftPilot-0.3.0-mac-arm64.zip`
-- `release/RiftPilot-0.3.0-mac-x64.zip`
-- `release/RiftPilot-0.3.0-x64-setup.exe`
-- `release/RiftPilot-0.3.0-x64-portable.exe`
+- `release/RiftPilot-0.4.0-mac-arm64.dmg`
+- `release/RiftPilot-0.4.0-mac-x64.dmg`
+- `release/RiftPilot-0.4.0-mac-arm64.zip`
+- `release/RiftPilot-0.4.0-mac-x64.zip`
+- `release/RiftPilot-0.4.0-x64-setup.exe`
+- `release/RiftPilot-0.4.0-x64-portable.exe`
 - `release/SHA256SUMS.txt`
 - `artifacts/screenshots/` — final app screens, real authenticated home/profile, notification center, voice room, and Firebase Hosting page

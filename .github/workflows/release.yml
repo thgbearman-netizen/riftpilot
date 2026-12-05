@@ -113,5 +113,4 @@ jobs:
             artifacts/**/*.zip
             artifacts/**/*.exe
             artifacts/**/*.AppImage
-            artifacts/**/*.yml
             artifacts/**/*.blockmap
