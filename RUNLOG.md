@@ -27,6 +27,11 @@ All commands below were executed from `/Users/abd/riftpilot`.
 | 2026-12-05 | Full test suite after activation | PASS — shared 5, desktop 21, server 53 |
 | 2026-12-05 | Railway deployment 0.4.0 | PASS — migrations applied atomically; `/health` 200; Google configured; verify/resend routes return expected 401 for unknown pending IDs |
 | 2026-12-05 | Installed macOS 0.4.0 | PASS — arm64 app installed and ad-hoc signed; production API config; login screen shows only Continue with Google, no invite field |
+| 2026-12-05 | Auth hardening | PASS — transactional activation, normalized email identity, account status checks, atomic handoff/resend, effective login/refresh limits, transient-network session preservation |
+| 2026-12-05 | Platform abstraction | PASS — Windows PowerShell/Get-CimInstance and POSIX ps adapters, lockfile path selection, parser tests on macOS |
+| 2026-12-05 | Final tests 0.4.1 | PASS — shared 5, desktop 27, server 60; typecheck clean |
+| 2026-12-05 | Production API 0.4.1 | PASS — migration 0016 applied; health 200; activation/refresh/OAuth routes reachable |
+| 2026-12-05 | Installed macOS 0.4.1 | PASS — arm64 app installed, ad-hoc signed, production API config |
 
 | 2026-12-04 | Real Google OAuth (Web client) | PASS — callback `http://127.0.0.1:8787/v1/auth/google/callback`; real Gmail consent completed; session assigned and restored after reload; DB shows verified email, Google subject, one active session, one consumed OAuth transaction |
 | 2026-12-04 | OAuth deep-link flow | PASS — real re-auth completed through `riftpilot://auth/callback`; one-use code consumed, session restored, SSE connected, Home visible; no localhost success-page stopping point |
@@ -146,11 +151,11 @@ All commands below were executed from `/Users/abd/riftpilot`.
 
 ## Artifacts
 
-- `release/RiftPilot-0.4.0-mac-arm64.dmg`
-- `release/RiftPilot-0.4.0-mac-x64.dmg`
-- `release/RiftPilot-0.4.0-mac-arm64.zip`
-- `release/RiftPilot-0.4.0-mac-x64.zip`
-- `release/RiftPilot-0.4.0-x64-setup.exe`
-- `release/RiftPilot-0.4.0-x64-portable.exe`
+- `release/RiftPilot-0.4.1-mac-arm64.dmg`
+- `release/RiftPilot-0.4.1-mac-x64.dmg`
+- `release/RiftPilot-0.4.1-mac-arm64.zip`
+- `release/RiftPilot-0.4.1-mac-x64.zip`
+- `release/RiftPilot-0.4.1-x64-setup.exe`
+- `release/RiftPilot-0.4.1-x64-portable.exe`
 - `release/SHA256SUMS.txt`
 - `artifacts/screenshots/` — final app screens, real authenticated home/profile, notification center, voice room, and Firebase Hosting page
