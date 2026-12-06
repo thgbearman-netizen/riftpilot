@@ -15,9 +15,15 @@ export function parseRiotUpdateLog(text: string): Omit<RiotUpdateState, 'checked
   if (!last) return { state: 'idle', product: 'League of Legends', progress: null }
   const status = last[1]?.toLowerCase() ?? ''
   const progress = Number(last[2])
-  const updating = ['updating', 'outofdate', 'patching', 'downloading'].includes(status)
+  const lineStart = text.lastIndexOf('\n', last.index) + 1
+  const lineEnd = text.indexOf('\n', last.index)
+  const progressLine = text.slice(lineStart, lineEnd === -1 ? undefined : lineEnd)
+  const progressAt = Number(progressLine.match(/^(\d+)\./)?.[1] ?? 0)
+  const lastAt = Number([...text.matchAll(/^(\d+)\./gm)].at(-1)?.[1] ?? progressAt)
+  const stale = progressAt > 0 && lastAt - progressAt > 120
+  const updating = !stale && ['updating', 'outofdate', 'patching', 'downloading'].includes(status)
   return {
-    state: updating || progress > 0 ? 'updating' : status === 'uptodate' || progress >= 100 ? 'ready' : 'idle',
+    state: updating || (!stale && progress > 0) ? 'updating' : status === 'uptodate' || progress >= 100 ? 'ready' : 'idle',
     product: 'League of Legends',
     progress: Number.isFinite(progress) ? Math.max(0, Math.min(100, progress)) : null,
   }
@@ -35,6 +41,7 @@ export class RiotUpdateMonitor {
         .sort((a, b) => b.mtime - a.mtime)
       const latest = files[0]
       if (!latest) return { state: 'idle', product: 'League of Legends', progress: null, checkedAt }
+      if (Date.now() - latest.mtime > 120_000) return { state: 'idle', product: 'League of Legends', progress: null, checkedAt }
       const size = fs.statSync(latest.full).size
       const start = Math.max(0, size - 256 * 1024)
       const handle = fs.openSync(latest.full, 'r')

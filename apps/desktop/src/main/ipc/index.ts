@@ -17,6 +17,7 @@ import { BackendError } from '../server/client.ts'
 import type { GoogleOAuthClient } from '../server/oauth.ts'
 import type { RealtimeClient } from '../server/realtime.ts'
 import type { LocalBridge } from '../bridge/index.ts'
+import { LcuService } from '../lcu/service.ts'
 import {
   accountIdSchema,
   avatarSchema,
@@ -94,6 +95,7 @@ function sessionFromBackend(bootstrap: BackendBootstrap): AuthSession {
 
 export function registerIpcHandlers(deps: Dependencies): void {
   const { serverClient, oauth, realtime, bridge, cacheStore, getWindow, appVersion, packaged } = deps
+  const lcu = new LcuService()
   let gameDataCache: { data: GameDataBootstrap; expiresAt: number } | null = null
 
   const send = (channel: string, payload: unknown) => {
@@ -635,6 +637,8 @@ export function registerIpcHandlers(deps: Dependencies): void {
     const { text } = clipboardSchema.parse(payload)
     clipboard.writeText(text)
   })
+
+  handle('lcu:snapshot', async () => lcu.snapshot())
 
   handle('window:minimize', async () => getWindow()?.minimize())
   handle('window:toggle-maximize', async () => {

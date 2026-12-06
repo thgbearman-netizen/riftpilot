@@ -95,6 +95,25 @@ export interface BridgeState {
   updatedAt: string
 }
 
+
+export interface LcuSummoner { gameName: string; tagLine: string; puuid: string; level: number; profileIconId: number; region: string }
+export interface LcuRank { tier: string; division: string; leaguePoints: number; wins: number; losses: number; queue: string }
+export interface LcuMastery { championId: number; level: number; points: number; highestGrade: string }
+export interface LcuMatch { gameId: number; championId: number; win: boolean; kills: number; deaths: number; assists: number; queueId: number; durationSeconds: number; playedAt: string }
+export interface LcuSnapshot {
+  connected: boolean
+  checkedAt: string
+  summoner: LcuSummoner | null
+  rank: LcuRank | null
+  mastery: LcuMastery[]
+  ownedChampions: number
+  currencies: { rp: number | null; blueEssence: number | null }
+  matches: LcuMatch[]
+  phase: string
+  region: string | null
+  update: RiotUpdateState
+}
+
 export interface RiotAccount {
   id: string
   userId: string

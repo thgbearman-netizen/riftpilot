@@ -38,6 +38,9 @@ const api: RiftPilotApi = {
     backendBootstrap: () => invoke('auth:backend-bootstrap'),
     onExpired: (listener) => subscribe('auth:expired', listener),
   },
+  lcu: {
+    snapshot: () => invoke('lcu:snapshot'),
+  },
   riot: {
     accounts: () => invoke('riot:accounts'),
     link: (input) => invoke('riot:link', input),

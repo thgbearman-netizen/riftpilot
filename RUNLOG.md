@@ -38,6 +38,7 @@ All commands below were executed from `/Users/abd/riftpilot`.
 | 2026-12-06 | 0.4.4 Riot detection | PASS — absolute ps path, Riot/League lockfile fallback, live Riot Client detected; tests 5/28/54 |
 | 2026-12-06 | 0.4.5 detected League | PASS — live League client lockfile path and user-facing client page; tests 5/28/54 |
 | 2026-12-06 | 0.4.6 update + quick controls | PASS — League patch progress banner, quick sound/alert toggles, cleaner client page; tests 5/30/54 |
+| 2026-12-06 | 0.4.7 live LCU profile | PASS — live summoner, rank, mastery, collection, wallet, recent matches; tests 5/31/54 |
 | 2026-12-05 | Installed macOS 0.4.1 | PASS — arm64 app installed, ad-hoc signed, production API config |
 
 | 2026-12-04 | Real Google OAuth (Web client) | PASS — callback `http://127.0.0.1:8787/v1/auth/google/callback`; real Gmail consent completed; session assigned and restored after reload; DB shows verified email, Google subject, one active session, one consumed OAuth transaction |
@@ -158,11 +159,11 @@ All commands below were executed from `/Users/abd/riftpilot`.
 
 ## Artifacts
 
-- `release/RiftPilot-0.4.6-mac-arm64.dmg`
-- `release/RiftPilot-0.4.6-mac-x64.dmg`
-- `release/RiftPilot-0.4.6-mac-arm64.zip`
-- `release/RiftPilot-0.4.6-mac-x64.zip`
-- `release/RiftPilot-0.4.6-x64-setup.exe`
-- `release/RiftPilot-0.4.6-x64-portable.exe`
+- `release/RiftPilot-0.4.7-mac-arm64.dmg`
+- `release/RiftPilot-0.4.7-mac-x64.dmg`
+- `release/RiftPilot-0.4.7-mac-arm64.zip`
+- `release/RiftPilot-0.4.7-mac-x64.zip`
+- `release/RiftPilot-0.4.7-x64-setup.exe`
+- `release/RiftPilot-0.4.7-x64-portable.exe`
 - `release/SHA256SUMS.txt`
 - `artifacts/screenshots/` — final app screens, real authenticated home/profile, notification center, voice room, and Firebase Hosting page

@@ -16,6 +16,7 @@ import type {
   Friend,
   FriendRequest,
   LinkRiotAccountInput,
+  LcuSnapshot,
   Match,
   Message,
   MessageAttachment,
@@ -77,6 +78,9 @@ export interface RiftPilotApi {
     revokeSession(sessionId: string): Promise<void>
     backendBootstrap(): Promise<BackendBootstrap>
     onExpired(listener: () => void): () => void
+  }
+  lcu: {
+    snapshot(): Promise<LcuSnapshot>
   }
   riot: {
     accounts(): Promise<{ accounts: RiotAccount[]; activeAccountId: string | null; riotEnabled: boolean }>
