@@ -1,6 +1,6 @@
 {
   "name": "@riftpilot/server",
-  "version": "0.4.5",
+  "version": "0.4.6",
   "private": true,
   "type": "module",
   "description": "RiftPilot API \u2014 Google OIDC, PostgreSQL, Redis, SSE, and official Riot integrations.",

@@ -70,6 +70,13 @@ export interface AdapterHealth {
   requiresApproval: boolean
 }
 
+export interface RiotUpdateState {
+  state: 'idle' | 'updating' | 'ready'
+  product: string | null
+  progress: number | null
+  checkedAt: string
+}
+
 export interface BridgeState {
   mode: BridgeMode
   connected: boolean
@@ -81,6 +88,7 @@ export interface BridgeState {
     error: string | null
   }
   process: ProcessSnapshot
+  update: RiotUpdateState
   adapters: AdapterHealth[]
   lastSyncAt: string | null
   lastError: string | null

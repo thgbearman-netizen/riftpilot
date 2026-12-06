@@ -48,6 +48,20 @@ export function ClientPage() {
         </div>
       </section>
 
+      {bridge?.update?.state === 'updating' && bridge.update.progress !== null ? (
+        <section className="relative overflow-hidden rounded-2xl border border-[#ffc94a]/15 bg-[#ffc94a]/[0.035] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#ffd979]">League of Legends update</div>
+              <div className="mt-1 text-[13px] font-semibold text-white">Your client is updating in the background.</div>
+              <p className="mt-0.5 text-[10px] text-[#b6ab8f]">RiftPilot keeps watching it. You can keep using the app.</p>
+            </div>
+            <div className="text-[22px] font-display font-black tracking-[-0.04em] text-[#ffd979]">{Math.round(bridge.update.progress)}%</div>
+          </div>
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/[0.06]"><div className="h-full rounded-full bg-gradient-to-r from-[#ffc94a] to-[#ff8a8d] transition-[width] duration-500" style={{ width: `${bridge.update.progress}%` }} /></div>
+        </section>
+      ) : null}
+
       <div className="grid grid-cols-3 gap-3 max-lg:grid-cols-1">
         <StatusCard title="Riot Client" detail={riot ? 'Running on this device' : 'Start the Riot Client'} active={riot} />
         <StatusCard title="League Client" detail={league ? 'Ready for your next game' : 'Waiting for League'} active={league} />

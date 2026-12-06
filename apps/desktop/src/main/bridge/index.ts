@@ -9,6 +9,7 @@ import type {
 import type { ServerClient } from '../server/client.ts'
 import type { RealtimeClient } from '../server/realtime.ts'
 import { ProcessDetector } from './process-detector.ts'
+import { RiotUpdateMonitor } from './riot-update.ts'
 
 const EMPTY_PROCESS = (): ProcessSnapshot => ({
   riotClientDetected: false,
@@ -22,6 +23,8 @@ const EMPTY_PROCESS = (): ProcessSnapshot => ({
 export class LocalBridge {
   private readonly events = new EventEmitter()
   private processSnapshot: ProcessSnapshot = EMPTY_PROCESS()
+  private readonly updateMonitor = new RiotUpdateMonitor()
+  private updateSnapshot = this.updateMonitor.read()
   private health = { ok: false, latencyMs: 0, error: 'Not checked yet' as string | null }
   private lastSyncAt: string | null = null
   private lastError: string | null = null
@@ -104,6 +107,7 @@ export class LocalBridge {
         error: this.health.error ?? sse.error,
       },
       process: { ...this.processSnapshot, processes: [...this.processSnapshot.processes], installHints: [...this.processSnapshot.installHints] },
+      update: { ...this.updateSnapshot },
       adapters: this.adapters(),
       lastSyncAt: this.lastSyncAt,
       lastError: this.lastError ?? this.health.error ?? sse.error,

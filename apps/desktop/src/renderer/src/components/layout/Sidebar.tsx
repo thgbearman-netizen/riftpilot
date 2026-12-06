@@ -594,19 +594,18 @@ function ClientSidebar() {
     <SidebarShell title="Game Client" badge={<Badge tone={detected ? 'teal' : 'outline'}>{detected ? 'Detected' : 'Idle'}</Badge>}>
       <div className="p-3">
         <div className="rounded-2xl border border-white/[0.08] bg-[#11182a] p-4">
-          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.12em] text-[#57e2c2]"><Gamepad2 size={12} /> Local bridge</div>
-          <div className="mt-2 text-xs font-semibold text-white">{detected ? 'Riot process visible' : 'No process detected'}</div>
-          <p className="mt-1 text-[10px] leading-relaxed text-ghost">Local client detection is active.</p>
+          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.12em] text-[#57e2c2]"><Gamepad2 size={12} /> Riot Client</div>
+          <div className="mt-2 text-xs font-semibold text-white">{detected ? 'Connected on this device' : 'Not running'}</div>
+          <p className="mt-1 text-[10px] leading-relaxed text-ghost">Your game status stays in sync here.</p>
         </div>
       </div>
       <SectionLabel>Status</SectionLabel>
       <div className="space-y-0.5 px-2">
-        <Row icon={Activity} label="Detection" detail={detected ? 'Process visible' : 'Waiting'} onClick={() => navigate('/client')} tone="teal" />
-        <Row icon={Settings2} label="Diagnostics" onClick={() => navigate('/settings/diagnostics')} />
+        <Row icon={Activity} label="Game status" detail={detected ? 'Connected' : 'Waiting'} onClick={() => navigate('/client')} tone="teal" />
       </div>
       <div className="m-3 rounded-xl border border-white/[0.06] bg-white/[0.018] p-3">
-        <div className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.12em] text-[#57e2c2]"><Radio size={10} /> Local client</div>
-        <p className="mt-1.5 text-[10px] leading-relaxed text-ghost">{detected ? 'Rift Client is running.' : 'Riot Client not running.'}</p>
+        <div className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.12em] text-[#57e2c2]"><Radio size={10} /> League session</div>
+        <p className="mt-1.5 text-[10px] leading-relaxed text-ghost">{detected ? 'Your client is ready when you are.' : 'Open Riot Client to connect.'}</p>
       </div>
     </SidebarShell>
   )
