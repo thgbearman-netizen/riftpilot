@@ -102,6 +102,7 @@ export function ControllerPage() {
   const [tab, setTab] = useState<Tab>('flow')
   const [championMode, setChampionMode] = useState<ChampionMode>('pick')
   const [championSearch, setChampionSearch] = useState('')
+  const [spotlightChampionId, setSpotlightChampionId] = useState(0)
   const [runeOverridesDraft, setRuneOverridesDraft] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
   const { data: queriedSnapshot } = useQuery<LcuSnapshot>({
@@ -158,7 +159,17 @@ export function ControllerPage() {
   const lastAction = automation?.lastAction
 
   const ownedChampionIds = useMemo(() => new Set(snapshot?.ownedChampionIds ?? []), [snapshot?.ownedChampionIds])
-  const championOptions = useMemo(() => champions.slice().sort((left, right) => left.name.localeCompare(right.name)), [champions])
+  const championOptions = useMemo(() => {
+    const seen = new Set<number>()
+    return champions
+      .filter((champion) => {
+        if (seen.has(champion.key)) return false
+        seen.add(champion.key)
+        return true
+      })
+      .slice()
+      .sort((left, right) => left.name.localeCompare(right.name))
+  }, [champions])
 
   const filteredChampions = useMemo(() => {
     const query = championSearch.trim().toLowerCase()
@@ -168,6 +179,7 @@ export function ControllerPage() {
 
   const selectedPickIds = config?.pickChampionIds ?? []
   const selectedBanIds = config?.banChampionIds ?? []
+  const spotlight = championFor(spotlightChampionId) ?? championFor(selectedPickIds[0] ?? 0) ?? championOptions[0]
 
   const update = async (patch: Partial<LcuAutomationConfig>) => {
     if (!config) return
@@ -196,9 +208,9 @@ export function ControllerPage() {
     }
   }
 
-  const addChampion = (championId: number) => {
+  const addChampion = (championId: number, mode: ChampionMode = championMode) => {
     if (!config) return
-    if (championMode === 'pick') {
+    if (mode === 'pick') {
       if (selectedPickIds.includes(championId)) { toast.info(`${championFor(championId)?.name ?? 'Champion'} is already in your pick list.`); return }
       void update({ pickChampionIds: [...selectedPickIds, championId].slice(0, 10) })
     } else {
@@ -335,6 +347,20 @@ export function ControllerPage() {
 
       {tab === 'champions' ? (
         <div className="pilot-grid">
+          <section className="pilot-card pilot-span-4">
+            <div className="flex flex-wrap items-center justify-between gap-2"><div><div className="hud-label">Champion modules</div><div className="mt-1 font-display text-[22px] font-black tracking-[-0.05em] text-white">The switches that drive the draft.</div></div><span className={armed ? 'pilot-chip is-armed' : 'pilot-chip'}>{armed ? 'Master arm on' : 'Master arm off'}</span></div>
+            <div className="mt-2 grid gap-2 sm:grid-cols-3"><ToggleRow label="Auto pick" detail="Lock the first available priority pick." checked={Boolean(config?.autoPick)} disabled={!config} onChange={(value) => void update({ autoPick: value })} /><ToggleRow label="Auto ban" detail="Ban from the list when your ban action starts." checked={Boolean(config?.autoBan)} disabled={!config} onChange={(value) => void update({ autoBan: value })} /><ToggleRow label="Auto runes" detail="Apply the champion rune page after lock." checked={Boolean(config?.autoRunes)} disabled={!config} onChange={(value) => void update({ autoRunes: value })} /></div>
+          </section>
+
+          <section className="pilot-card pilot-span-4 pilot-spotlight" style={spotlight?.splashUrl ? { backgroundImage: `linear-gradient(90deg, rgba(8,13,27,0.97) 0%, rgba(8,13,27,0.78) 42%, rgba(8,13,27,0.2) 100%), url(${spotlight.splashUrl})` } : undefined}>
+            <div className="pilot-spotlight-content">
+              <div className="hud-label">Champion spotlight</div>
+              <div className="mt-1 flex items-center gap-3"><ChampionImage champion={spotlight} className="pilot-spotlight-img" /><div><div className="font-display text-[30px] font-black leading-none tracking-[-0.055em] text-white">{spotlight?.name ?? 'Select a champion'}</div><div className="mt-1 text-[10px] text-[#c3cad8]">{spotlight?.title ?? 'Pick from the grid below.'}</div></div></div>
+              <div className="mt-3 flex flex-wrap gap-1.5">{spotlight?.roles.map((role) => <span key={role} className="pilot-pill is-active">{role}</span>)}{spotlight?.tags.map((tag) => <span key={tag} className="pilot-pill">{tag}</span>)}{spotlight ? <span className="pilot-pill">{spotlight.damageType}</span> : null}</div>
+              <div className="mt-4 flex flex-wrap gap-2"><button className="pilot-btn pilot-btn-teal" onClick={() => spotlight && addChampion(spotlight.key, 'pick')} disabled={!config || busy !== null}><Crosshair size={13} />Add to pick</button><button className="pilot-btn" onClick={() => spotlight && addChampion(spotlight.key, 'ban')} disabled={!config || busy !== null}><CircleOff size={13} />Add to ban</button><button className="pilot-btn pilot-btn-ghost" onClick={() => spotlight && setSpotlightChampionId(spotlight.key)} disabled={!spotlight}>Refresh art</button></div>
+            </div>
+          </section>
+
           <section className="pilot-card pilot-span-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div><div className="hud-label">Priority lists</div><div className="mt-1 font-display text-[22px] font-black tracking-[-0.05em] text-white">Choose your comfort picks.</div></div>
@@ -356,7 +382,7 @@ export function ControllerPage() {
               {filteredChampions.map((champion) => {
                 const selected = championMode === 'pick' ? selectedPickIds.includes(champion.key) : selectedBanIds.includes(champion.key)
                 const owned = ownedChampionIds.has(champion.key)
-                return <button key={champion.key} className={`pilot-champion ${selected ? 'is-selected' : ''} ${championMode === 'ban' ? 'is-ban' : ''} ${owned ? 'is-owned' : ''}`} onClick={() => addChampion(champion.key)} title={`${champion.name} — ${champion.title}${owned ? ' · owned' : ' · not owned'}`}><ChampionImage champion={champion} />{selected ? <span className="pilot-champion-check"><Check size={10} /></span> : null}{owned ? <span className="pilot-champion-owned" /> : null}<span className="pilot-champion-name">{champion.name}</span></button>
+                return <button key={champion.key} className={`pilot-champion ${selected ? 'is-selected' : ''} ${championMode === 'ban' ? 'is-ban' : ''} ${owned ? 'is-owned' : ''}`} onClick={() => { setSpotlightChampionId(champion.key); addChampion(champion.key) }} title={`${champion.name} — ${champion.title}${owned ? ' · owned' : ' · not owned'}`}><ChampionImage champion={champion} />{selected ? <span className="pilot-champion-check"><Check size={10} /></span> : null}{owned ? <span className="pilot-champion-owned" /> : null}<span className="pilot-champion-name">{champion.name}</span></button>
               })}
             </div>
             {!filteredChampions.length ? <Empty text="No champions match that search." /> : null}
