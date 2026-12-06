@@ -1,6 +1,6 @@
 {
   "name": "@riftpilot/desktop",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "private": true,
   "description": "RiftPilot \u2014 a live League of Legends desktop companion with friends, communities, draft intelligence, and match review.",
   "main": "./out/main/index.js",

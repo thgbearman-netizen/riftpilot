@@ -41,7 +41,7 @@ Electron desktop
 Fastify API (stateless)
   ├─ PostgreSQL            → source of truth
   ├─ Redis                 → presence, rate limits, pub/sub, event streams
-  ├─ Resend                → account activation email
+  ├─ Resend                → account notifications
   └─ Local upload storage  → validated WebP images (S3/R2 pending)
 ```
 
@@ -96,7 +96,7 @@ pnpm --filter @riftpilot/desktop dev
 
 ### Invitation-only signup
 
-New accounts use Google sign-in first, then a 6-digit activation code sent to the verified Google email. The login screen never asks for an invitation code. Existing accounts sign in directly. Activation codes are hashed, expire in 10 minutes, allow five attempts, and can be resent after 60 seconds (five sends per hour).
+A verified Google sign-in creates a RiftPilot account immediately the first time and logs the same account in on later visits. There is no email verification code, invitation code, or extra confirmation step. The refresh token stays in the OS secure store for quick return.
 
 ## Hosted API (Railway)
 
@@ -109,10 +109,10 @@ The packaged Mac app at `/Applications/RiftPilot.app` includes `Resources/app-co
 
 ## Installers
 
-Download the latest build from [GitHub Releases](https://github.com/thgbearman-netizen/riftpilot/releases/tag/v0.4.2):
+Download the latest build from [GitHub Releases](https://github.com/thgbearman-netizen/riftpilot/releases/tag/v0.4.3):
 
-- macOS: `RiftPilot-0.4.2-mac-arm64.dmg`, `RiftPilot-0.4.2-mac-x64.dmg`
-- Windows: `RiftPilot-0.4.2-x64-setup.exe`, `RiftPilot-0.4.2-x64-portable.exe`
+- macOS: `RiftPilot-0.4.3-mac-arm64.dmg`, `RiftPilot-0.4.3-mac-x64.dmg`
+- Windows: `RiftPilot-0.4.3-x64-setup.exe`, `RiftPilot-0.4.3-x64-portable.exe`
 - Release assets also include ZIP/DMG blockmaps and checksums are generated in CI.
 
 Local builds are unsigned. macOS distribution needs Developer ID + notarization; Windows needs code signing. See [docs/INSTALL.md](docs/INSTALL.md) for full macOS/Windows steps and the backend dependency requirements.

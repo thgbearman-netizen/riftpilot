@@ -137,10 +137,8 @@ export class GoogleOAuthService {
     }
     if (!token.id_token) throw unauthorized('Google did not return an identity token.', 'google_missing_id_token')
     const identity = await this.google.verify(token.id_token)
-    const outcome = await this.auth.resolveGoogleOrPending(identity)
-    const handoff = 'user' in outcome
-      ? await this.auth.createDesktopHandoff(outcome.user.id, ip)
-      : await this.auth.createPendingHandoff(outcome.pending.id, ip)
+    const outcome = await this.auth.resolveGoogleIdentity(identity)
+    const handoff = await this.auth.createDesktopHandoff(outcome.user.id, ip)
     const redirect = new URL(transaction.returnUri)
     redirect.searchParams.set('code', handoff.code)
     redirect.searchParams.set('state', transaction.desktopState)
@@ -149,7 +147,7 @@ export class GoogleOAuthService {
   }
 
   async exchange(code: string, meta: { ip: string; userAgent: string; deviceName?: string }) {
-    return this.auth.exchangeDesktopOrPending(code, {
+    return this.auth.exchangeDesktopHandoff(code, {
       ip: meta.ip,
       userAgent: meta.userAgent,
       ...(meta.deviceName ? { deviceName: meta.deviceName } : {}),

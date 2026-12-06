@@ -40,12 +40,10 @@ The URL must be issued by `/v1/uploads/message`; `exp` and `sig` are enforced. R
 | POST | `/v1/auth/google` | No | `{idToken, deviceName?}` direct Google id-token login |
 | POST | `/v1/auth/refresh` | No | `{refreshToken, deviceName?}`; rotation with reuse detection |
 | POST | `/v1/auth/logout` | Yes | `{allDevices?:boolean}` |
-| POST | `/v1/auth/registration/verify` | No | `{pendingId, code}`; creates user/session after 6-digit verification |
-| POST | `/v1/auth/registration/resend` | No | `{pendingId}`; rotates the activation code |
 | GET | `/v1/auth/sessions` | Yes | List sessions; current session marked |
 | DELETE | `/v1/auth/sessions/:sessionId` | Yes | Revoke one owned session |
 
-- New accounts require the 6-digit email activation flow. The legacy invitation endpoints are retired.
+- New verified Google identities are created as active users immediately. There is no email code, invite, or pending-registration step.
 - The desktop flow uses a loopback callback as primary and `riftpilot://auth/callback` as a deep-link path.
 - Google OAuth uses state, PKCE, nonce/audience validation, one-use desktop handoff codes, and encrypted refresh storage on the client.
 
@@ -269,10 +267,3 @@ Added but not yet universally enforced:
 - bitfields and resolver
 - gateway event filtering by full bitfield/overwrite resolution
 - role-management UI
-
-
-## Registration activation
-
-`POST /v1/auth/registration/verify` with `{ pendingId, code }` creates the account and session after a valid 6-digit code.
-
-`POST /v1/auth/registration/resend` with `{ pendingId }` issues a replacement code; the previous code is invalidated.

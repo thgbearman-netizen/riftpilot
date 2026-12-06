@@ -28,14 +28,6 @@ export interface SessionInfo {
   current: boolean
 }
 
-export interface PendingRegistration {
-  id: string
-  email: string
-  expiresAt: string
-}
-
-export type GoogleAuthResult = AuthResult | { pending: PendingRegistration }
-
 export interface AuthResult {
   accessToken: string
   refreshToken: string

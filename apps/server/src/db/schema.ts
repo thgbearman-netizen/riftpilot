@@ -358,31 +358,6 @@ export const cacheEntries = pgTable(
 )
 
 
-export const pendingRegistrations = pgTable('pending_registrations', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  googleSub: text('google_sub').notNull(),
-  email: text('email').notNull(),
-  displayName: text('display_name').notNull(),
-  avatarUrl: text('avatar_url'),
-  emailVerified: boolean('email_verified').notNull().default(false),
-  codeHash: text('code_hash').notNull(),
-  codeVersion: integer('code_version').notNull().default(1),
-  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
-  attempts: integer('attempts').notNull().default(0),
-  sends: integer('sends').notNull().default(1),
-  lastSentAt: timestamp('last_sent_at', { withTimezone: true }).notNull().defaultNow(),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-}, (table) => [uniqueIndex('pending_registrations_google_sub_uq').on(table.googleSub), uniqueIndex('pending_registrations_email_uq').on(sql`lower(${table.email})`)])
-
-export const pendingRegistrationHandoffs = pgTable('pending_registration_handoffs', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  pendingId: uuid('pending_id').notNull().references(() => pendingRegistrations.id, { onDelete: 'cascade' }),
-  codeHash: text('code_hash').notNull(),
-  ipHash: text('ip_hash').notNull().default(''),
-  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
-  consumedAt: timestamp('consumed_at', { withTimezone: true }),
-}, (table) => [uniqueIndex('pending_registration_handoffs_hash_uq').on(table.codeHash)])
-
 export const oauthTransactions = pgTable(
   'oauth_transactions',
   {

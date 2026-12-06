@@ -19,7 +19,6 @@ const configSchema = z.object({
   databaseUrl: z.string().min(1),
   redisUrl: z.string().min(1),
   jwtSecret: z.string().min(32),
-  activationCodePepper: z.string().min(16).optional(),
   accessTokenTtlSeconds: z.coerce.number().int().min(60).max(3600).default(900),
   refreshTokenTtlDays: z.coerce.number().int().min(1).max(90).default(30),
   appOrigin: z.string().default('http://127.0.0.1:5173'),
@@ -39,19 +38,16 @@ const configSchema = z.object({
   trustProxy: booleanish,
   sseHeartbeatMs: z.coerce.number().int().min(5000).max(60000).default(20_000),
   sseEventRetentionDays: z.coerce.number().int().min(1).max(30).default(7),
-  registrationActivationRequired: flag.default(true),
 })
 
 export type AppConfig = Omit<z.infer<typeof configSchema>, 'publicUrl' | 'uploadsDir'> & {
   publicUrl: string
   uploadsDir: string
-  activationCodePepper: string
   resendApiKey: string
   emailFrom: string
   publicAppUrl: string
   googleEnabled: boolean
   riotEnabled: boolean
-  registrationActivationRequired: boolean
 }
 
 export function loadConfig(overrides: Partial<Record<string, unknown>> = {}): AppConfig {
@@ -62,7 +58,6 @@ export function loadConfig(overrides: Partial<Record<string, unknown>> = {}): Ap
     databaseUrl: process.env.DATABASE_URL,
     redisUrl: process.env.REDIS_URL,
     jwtSecret: process.env.JWT_SECRET,
-    activationCodePepper: process.env.ACTIVATION_CODE_PEPPER,
     accessTokenTtlSeconds: process.env.ACCESS_TOKEN_TTL_SECONDS,
     refreshTokenTtlDays: process.env.REFRESH_TOKEN_TTL_DAYS,
     appOrigin: process.env.APP_ORIGIN,
@@ -82,7 +77,6 @@ export function loadConfig(overrides: Partial<Record<string, unknown>> = {}): Ap
     trustProxy: process.env.TRUST_PROXY,
     sseHeartbeatMs: process.env.SSE_HEARTBEAT_MS,
     sseEventRetentionDays: process.env.SSE_EVENT_RETENTION_DAYS,
-    registrationActivationRequired: process.env.REGISTRATION_ACTIVATION_REQUIRED ?? process.env.REGISTRATION_INVITE_REQUIRED,
     ...overrides,
   }
   const parsed = configSchema.parse(raw)
@@ -95,10 +89,8 @@ export function loadConfig(overrides: Partial<Record<string, unknown>> = {}): Ap
     googleRedirectUri,
     publicUrl,
     uploadsDir,
-    activationCodePepper: parsed.activationCodePepper || parsed.jwtSecret,
     googleEnabled,
     riotEnabled: Boolean(parsed.riotApiKey),
-    registrationActivationRequired: Boolean(parsed.registrationActivationRequired),
   }
 }
 

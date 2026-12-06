@@ -3,9 +3,8 @@ import type { AuthResult, RefreshResult, SessionInfo } from '@riftpilot/shared'
 import type { AppConfig } from '../../config.ts'
 import type { EmailService } from '../../lib/email.ts'
 import type { Database, DatabaseHandle } from '../../db/client.ts'
-import { desktopAuthCodes, pendingRegistrationHandoffs, pendingRegistrations, sessions, users } from '../../db/schema.ts'
+import { desktopAuthCodes, sessions, users } from '../../db/schema.ts'
 import { createOpaqueToken, handleCandidate, handleSeed, hashIp, sha256, uuid } from '../../lib/crypto.ts'
-import { createHmac, randomInt, timingSafeEqual } from 'node:crypto'
 import { conflict, forbidden, tooManyRequests, unauthorized } from '../../lib/errors.ts'
 import type { GoogleIdentity, GoogleIdentityVerifier } from '../../lib/google-auth.ts'
 import type { RedisService } from '../../lib/redis.ts'
@@ -19,13 +18,6 @@ function normalizeEmail(value: string): string {
   return value.trim().toLowerCase()
 }
 
-function newActivationCode(): string {
-  return String(randomInt(100000, 999999))
-}
-
-function activationCodeHash(code: string, version: number, pepper: string): string {
-  return version >= 2 ? createHmac('sha256', pepper).update(code).digest('hex') : sha256(code)
-}
 
 function isUniqueViolation(error: unknown): boolean {
   return typeof error === 'object' && error !== null && 'code' in error && (error as { code?: unknown }).code === '23505'
@@ -108,7 +100,7 @@ export class AuthService {
     }
   }
 
-  async resolveGoogleOrPending(identity: GoogleIdentity): Promise<{ user: UserRow } | { pending: { id: string; email: string; expiresAt: string } }> {
+  async resolveGoogleIdentity(identity: GoogleIdentity): Promise<{ user: UserRow }> {
     const email = normalizeEmail(identity.email)
     const now = new Date()
     let existing = (await this.db
@@ -140,34 +132,7 @@ export class AuthService {
       if (!updated) throw conflict('Could not link this Google account.')
       return { user: updated }
     }
-    if (!this.config.registrationActivationRequired) {
-      return { user: await this.createUserFromIdentity(identity) }
-    }
-
-    const code = newActivationCode()
-    const expiresAt = new Date(Date.now() + 10 * 60_000)
-    const pending = await this.db.transaction(async (tx) => {
-      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${email}))`)
-      await tx.delete(pendingRegistrations).where(sql`google_sub = ${identity.sub} OR lower(btrim(email)) = ${email}`)
-      const [inserted] = await tx.insert(pendingRegistrations).values({
-        googleSub: identity.sub,
-        email,
-        displayName: identity.name,
-        avatarUrl: identity.picture,
-        emailVerified: identity.emailVerified,
-        codeHash: activationCodeHash(code, 2, this.config.activationCodePepper),
-        codeVersion: 2,
-        expiresAt,
-      }).returning()
-      return inserted
-    })
-    if (!pending) throw conflict('RiftPilot could not start registration.', 'registration_failed')
-    const sent = await this.email.sendActivationCode(email, { code, expiresAt: pending.expiresAt.toISOString() })
-    if (!sent) {
-      await this.db.delete(pendingRegistrations).where(eq(pendingRegistrations.id, pending.id))
-      throw conflict('We could not send the activation email. Try again.', 'activation_email_failed')
-    }
-    return { pending: { id: pending.id, email: pending.email, expiresAt: pending.expiresAt.toISOString() } }
+    return { user: await this.createUserFromIdentity(identity) }
   }
 
   private async createUserFromIdentity(identity: GoogleIdentity): Promise<UserRow> {
@@ -214,147 +179,6 @@ export class AuthService {
     throw lastError instanceof Error ? lastError : conflict('RiftPilot could not create your account.', 'registration_failed')
   }
 
-  async createPendingHandoff(pendingId: string, ip: string): Promise<{ code: string; expiresAt: string }> {
-    const code = createOpaqueToken(32)
-    const expiresAt = new Date(Date.now() + 90_000)
-    await this.db.insert(pendingRegistrationHandoffs).values({ pendingId, codeHash: sha256(code), ipHash: hashIp(ip, this.config.jwtSecret), expiresAt })
-    return { code, expiresAt: expiresAt.toISOString() }
-  }
-
-  async exchangePendingHandoff(code: string): Promise<{ id: string; email: string; expiresAt: string }> {
-    const result = await this.database.pool.query<{ id: string; email: string; expires_at: Date }>(
-      `UPDATE pending_registration_handoffs h
-       SET consumed_at = now()
-       FROM pending_registrations p
-       WHERE h.pending_id = p.id AND h.code_hash = $1
-         AND h.consumed_at IS NULL AND h.expires_at > now()
-         AND p.expires_at > now()
-       RETURNING p.id, p.email, p.expires_at`,
-      [sha256(code)],
-    )
-    const row = result.rows[0]
-    if (!row) throw unauthorized('This registration handoff expired. Start Google sign-in again.', 'pending_handoff_expired')
-    return { id: row.id, email: row.email, expiresAt: row.expires_at.toISOString() }
-  }
-
-  async verifyPendingRegistration(pendingId: string, code: string, meta: SessionMeta): Promise<AuthResult> {
-    type Outcome =
-      | { kind: 'ok'; user: UserRow; session: SessionRow; refreshToken: string }
-      | { kind: 'missing' }
-      | { kind: 'expired' }
-      | { kind: 'attempts' }
-      | { kind: 'invalid'; left: number }
-      | { kind: 'disabled' }
-      | { kind: 'pending' }
-      | { kind: 'linked' }
-    let outcome: Outcome | undefined
-    let lastError: unknown
-    for (let attempt = 0; attempt < 3; attempt += 1) {
-      try {
-        outcome = await this.db.transaction(async (tx) => {
-          await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${pendingId}))`)
-          const pending = (await tx.select().from(pendingRegistrations).where(eq(pendingRegistrations.id, pendingId)).for('update').limit(1))[0]
-          if (!pending) return { kind: 'missing' } as const
-          if (pending.expiresAt.getTime() <= Date.now()) return { kind: 'expired' } as const
-          if (pending.attempts >= 5) return { kind: 'attempts' } as const
-          const expectedHash = activationCodeHash(code, pending.codeVersion, this.config.activationCodePepper)
-          const valid = pending.codeHash.length === expectedHash.length && timingSafeEqual(Buffer.from(pending.codeHash), Buffer.from(expectedHash))
-          if (!valid) {
-            await tx.update(pendingRegistrations).set({ attempts: pending.attempts + 1 }).where(eq(pendingRegistrations.id, pending.id))
-            return { kind: 'invalid', left: Math.max(0, 4 - pending.attempts) } as const
-          }
-
-          let user = (await tx.select().from(users).where(and(eq(users.googleSub, pending.googleSub), isNull(users.deletedAt))).limit(1))[0]
-          if (!user) {
-            const byEmail = (await tx.select().from(users).where(and(sql`lower(btrim(${users.email})) = ${normalizeEmail(pending.email)}`, isNull(users.deletedAt))).limit(1))[0]
-            if (byEmail) {
-              if (byEmail.accountStatus === 'disabled') return { kind: 'disabled' } as const
-              if (byEmail.accountStatus === 'pending') return { kind: 'pending' } as const
-              user = byEmail
-            }
-          }
-          if (user) {
-            if (user.accountStatus === 'disabled') return { kind: 'disabled' } as const
-            if (user.accountStatus === 'pending') return { kind: 'pending' } as const
-            if (normalizeEmail(user.email ?? '') !== normalizeEmail(pending.email) || user.googleSub !== pending.googleSub) {
-              const [updated] = await tx.update(users).set({ email: normalizeEmail(pending.email), googleSub: pending.googleSub, emailVerified: true, updatedAt: new Date() }).where(eq(users.id, user.id)).returning()
-              if (!updated) throw conflict('Could not finish registration.')
-              user = updated
-            }
-          } else {
-            const handle = await this.findUniqueHandle(handleSeed(pending.email, pending.displayName))
-            const [inserted] = await tx.insert(users).values({
-              googleSub: pending.googleSub,
-              email: normalizeEmail(pending.email),
-              emailVerified: true,
-              displayName: pending.displayName,
-              handle,
-              avatarUrl: pending.avatarUrl,
-              accountStatus: 'active',
-              lastSeenAt: new Date(),
-              lastLoginAt: new Date(),
-            }).returning()
-            if (!inserted) throw conflict('RiftPilot could not create your account.', 'registration_failed')
-            user = inserted
-          }
-
-          const refreshToken = createOpaqueToken(48)
-          const now = new Date()
-          const [session] = await tx.insert(sessions).values({
-            userId: user.id,
-            familyId: uuid(),
-            refreshTokenHash: sha256(refreshToken),
-            deviceName: meta.deviceName?.slice(0, 80) || 'RiftPilot Desktop',
-            userAgent: meta.userAgent.slice(0, 500),
-            ipHash: hashIp(meta.ip, this.config.jwtSecret),
-            expiresAt: new Date(now.getTime() + this.config.refreshTokenTtlDays * 86_400_000),
-          }).returning()
-          if (!session) throw new Error('Session insert returned no row.')
-          await tx.delete(pendingRegistrations).where(eq(pendingRegistrations.id, pending.id))
-          return { kind: 'ok', user, session, refreshToken } as const
-        })
-        break
-      } catch (error) {
-        lastError = error
-        if (!isUniqueViolation(error) || attempt === 2) throw error
-      }
-    }
-    if (!outcome) throw lastError instanceof Error ? lastError : conflict('Registration could not be completed.')
-    if (outcome.kind === 'missing') throw unauthorized('Registration session not found.', 'registration_not_found')
-    if (outcome.kind === 'expired') throw unauthorized('The activation code expired. Resend a new code.', 'activation_expired')
-    if (outcome.kind === 'attempts') throw forbidden('Too many incorrect codes. Resend a new code.', 'activation_attempts')
-    if (outcome.kind === 'invalid') throw unauthorized(`Invalid code. ${outcome.left} attempt${outcome.left === 1 ? '' : 's'} left.`, 'activation_invalid')
-    if (outcome.kind === 'disabled') throw forbidden('This RiftPilot account is disabled.', 'account_disabled')
-    if (outcome.kind === 'pending') throw forbidden('This RiftPilot account is not active yet.', 'account_pending')
-    if (outcome.kind === 'linked') throw conflict('That email is already linked to a different account.', 'email_already_linked')
-    await this.enforceSessionLimit(outcome.user.id)
-    return this.authResultFromSession(outcome.user, outcome.session, outcome.refreshToken)
-  }
-
-  async resendActivation(pendingId: string): Promise<{ expiresAt: string; emailSent: boolean }> {
-    type ResendOutcome = { kind: 'ok'; email: string; code: string; expiresAt: Date } | { kind: 'missing' } | { kind: 'cooldown'; retryAfter: number } | { kind: 'limit' } | { kind: 'expired' }
-    const outcome = await this.db.transaction(async (tx): Promise<ResendOutcome> => {
-      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${pendingId}))`)
-      const pending = (await tx.select().from(pendingRegistrations).where(eq(pendingRegistrations.id, pendingId)).for('update').limit(1))[0]
-      if (!pending) return { kind: 'missing' } as const
-      if (pending.expiresAt.getTime() <= Date.now()) return { kind: 'expired' } as const
-      const elapsed = Date.now() - pending.lastSentAt.getTime()
-      if (elapsed < 60_000) return { kind: 'cooldown', retryAfter: Math.ceil((60_000 - elapsed) / 1000) } as const
-      if (pending.sends >= 5) return { kind: 'limit' } as const
-      const code = newActivationCode()
-      const expiresAt = new Date(Date.now() + 10 * 60_000)
-      await tx.update(pendingRegistrations).set({ codeHash: activationCodeHash(code, 2, this.config.activationCodePepper), codeVersion: 2, expiresAt, sends: pending.sends + 1, lastSentAt: new Date(), attempts: 0 }).where(eq(pendingRegistrations.id, pendingId))
-      return { kind: 'ok', email: pending.email, code, expiresAt } as const
-    })
-    if (outcome.kind === 'missing') throw unauthorized('Registration session not found.', 'registration_not_found')
-    if (outcome.kind === 'expired') throw unauthorized('The activation code expired. Start Google sign-in again.', 'activation_expired')
-    if (outcome.kind === 'cooldown') throw tooManyRequests('Wait before resending the code.', outcome.retryAfter)
-    if (outcome.kind === 'limit') throw tooManyRequests('Resend limit reached. Start Google sign-in again.', 3600)
-    const emailSent = await this.email.sendActivationCode(outcome.email, { code: outcome.code, expiresAt: outcome.expiresAt.toISOString() })
-    if (!emailSent) throw conflict('We could not resend the activation email. Try again.', 'activation_email_failed')
-    return { expiresAt: outcome.expiresAt.toISOString(), emailSent }
-  }
-
   private async authResultFromSession(user: UserRow, session: SessionRow, refreshToken: string): Promise<AuthResult> {
     const accessToken = await signAccessToken({
       userId: user.id,
@@ -387,14 +211,13 @@ export class AuthService {
     return this.authResultFromSession(user, created.session, created.refreshToken)
   }
 
-  async loginWithGoogle(idToken: string, meta: SessionMeta): Promise<AuthResult | { pending: { id: string; email: string; expiresAt: string } }> {
+  async loginWithGoogle(idToken: string, meta: SessionMeta): Promise<AuthResult> {
     if (!idToken || idToken.length > 20_000) throw unauthorized('A valid Google identity token is required.')
     const rate = await this.redis.consume(`auth:google:${hashIp(meta.ip, this.config.jwtSecret)}`, 20, 600)
     if (!rate.allowed) throw tooManyRequests('Too many sign-in attempts.', rate.retryAfter)
     const identity = await this.google.verify(idToken)
-    const outcome = await this.resolveGoogleOrPending(identity)
-    if ('pending' in outcome) return outcome
-    return this.authResultForUser(outcome.user, meta)
+    const result = await this.resolveGoogleIdentity(identity)
+    return this.authResultForUser(result.user, meta)
   }
 
   async createDesktopHandoff(userId: string, ip: string): Promise<{ code: string; expiresAt: string }> {
@@ -408,12 +231,6 @@ export class AuthService {
     })
     await this.db.delete(desktopAuthCodes).where(sql`${desktopAuthCodes.expiresAt} < now() - interval '1 hour'`)
     return { code, expiresAt: expiresAt.toISOString() }
-  }
-
-  async exchangeDesktopOrPending(code: string, meta: SessionMeta): Promise<AuthResult | { pending: { id: string; email: string; expiresAt: string } }> {
-    const pending = await this.db.select({ id: pendingRegistrationHandoffs.id }).from(pendingRegistrationHandoffs).where(eq(pendingRegistrationHandoffs.codeHash, sha256(code))).limit(1)
-    if (pending.length) return { pending: await this.exchangePendingHandoff(code) }
-    return this.exchangeDesktopHandoff(code, meta)
   }
 
   async exchangeDesktopHandoff(code: string, meta: SessionMeta): Promise<AuthResult> {

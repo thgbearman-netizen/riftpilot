@@ -201,24 +201,18 @@ export class RealtimeService {
     void this.cleanupExpiredPresence().catch(() => undefined)
     void this.cleanupExpiredMessages().catch(() => undefined)
     void this.cleanupOldMessages().catch(() => undefined)
-    void this.cleanupPendingRegistrations().catch(() => undefined)
     void this.cleanupDeletedMessages().catch(() => undefined)
     void this.cleanupStreamEvents().catch(() => undefined)
     this.cleanupTimer = setInterval(() => {
       void this.cleanupExpiredPresence().catch(() => undefined)
       void this.cleanupExpiredMessages().catch(() => undefined)
       void this.cleanupOldMessages().catch(() => undefined)
-      void this.cleanupPendingRegistrations().catch(() => undefined)
       void this.cleanupDeletedMessages().catch(() => undefined)
       void this.cleanupStreamEvents().catch(() => undefined)
     }, 60 * 60 * 1000)
     this.cleanupTimer.unref?.()
   }
 
-  async cleanupPendingRegistrations(): Promise<void> {
-    await this.database.pool.query("DELETE FROM pending_registration_handoffs WHERE expires_at < now() - interval '1 hour'")
-    await this.database.pool.query("DELETE FROM pending_registrations WHERE expires_at < now() - interval '1 day'")
-  }
 
   async cleanupAttachmentFiles(attachments: unknown): Promise<void> {
     const names = Array.isArray(attachments) ? attachments.map((item) => typeof item === 'object' && item && 'name' in item ? String((item as { name?: unknown }).name ?? '') : '').filter((name) => /^[a-zA-Z0-9._-]+\.webp$/.test(name)) : []

@@ -1,9 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { Loader2, MessagesSquare, RefreshCw, ShieldCheck, Sparkles, Users, Zap } from 'lucide-react'
 import type { ServerConfig } from '@shared/server-api'
 import { Button } from '../components/ui/Button'
-import { Input } from '../components/ui/Input'
 import { BrandMark, Wordmark } from '../components/rift/BrandMark'
 import { useAppStore } from '../store/app-store'
 import { getErrorMessage } from '../lib/utils'
@@ -13,29 +12,9 @@ export function AuthPage() {
   const server = useAppStore((state) => state.server)
   const googleSignIn = useAppStore((state) => state.googleSignIn)
   const signingIn = useAppStore((state) => state.signingIn)
-  const pendingRegistration = useAppStore((state) => state.pendingRegistration)
-  const verifyRegistration = useAppStore((state) => state.verifyRegistration)
-  const resendRegistration = useAppStore((state) => state.resendRegistration)
-  const cancelRegistration = useAppStore((state) => state.cancelRegistration)
   const [error, setError] = useState<string | null>(null)
   const [checking, setChecking] = useState(false)
   const [config, setConfig] = useState<ServerConfig | null>(server)
-  const [activationCode, setActivationCode] = useState('')
-  const [activationError, setActivationError] = useState<string | null>(null)
-  const [resendAt, setResendAt] = useState(0)
-  const [pendingExpiry, setPendingExpiry] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (!pendingRegistration) return
-    setPendingExpiry(pendingRegistration.expiresAt)
-  }, [pendingRegistration])
-
-  useEffect(() => {
-    if (!resendAt) return
-    const timer = window.setInterval(() => setResendAt((value) => Math.max(0, value - 1)), 1000)
-    return () => window.clearInterval(timer)
-  }, [resendAt])
-
   const googleReady = config?.googleEnabled ?? appInfo?.googleConfigured ?? false
 
   const retry = async () => {
@@ -58,33 +37,6 @@ export function AuthPage() {
     } catch (signInError) {
       setError(getErrorMessage(signInError))
     }
-  }
-
-  if (pendingRegistration) {
-    const verify = async () => {
-      setActivationError(null)
-      try { await verifyRegistration(pendingRegistration.id, activationCode.trim()) } catch (error) { setActivationError(getErrorMessage(error)) }
-    }
-    const resend = async () => {
-      setActivationError(null)
-      try { const result = await resendRegistration(pendingRegistration.id); setPendingExpiry(result.expiresAt); setResendAt(60); setActivationCode('') } catch (error) { setActivationError(getErrorMessage(error)) }
-    }
-    return (
-      <div className="app-canvas flex h-full min-h-[700px] items-center justify-center bg-[#070b14] px-6">
-        <div className="w-full max-w-[420px] rounded-[14px] border border-white/[0.09] bg-[#101827] p-7 shadow-[0_40px_100px_-46px_rgba(0,0,0,0.95)]">
-          <div className="flex h-11 w-11 items-center justify-center rounded-[6px] border border-[#ff5a5f]/20 bg-[#ff5a5f]/10"><BrandMark size={24} /></div>
-          <h1 className="mt-5 font-display text-[26px] font-extrabold tracking-[-0.05em] text-white">Confirm your email</h1>
-          <p className="mt-1.5 text-[12px] leading-relaxed text-[#a7aec1]">We sent a 6-digit code to <strong className="text-white">{pendingRegistration.email}</strong>. It expires at {new Date(pendingExpiry ?? pendingRegistration.expiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.</p>
-          <div className="mt-6 space-y-3">
-            <Input value={activationCode} onChange={(event) => setActivationCode(event.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" inputMode="numeric" autoComplete="one-time-code" aria-label="Activation code" className="h-12 text-center font-mono text-[20px] tracking-[0.35em]" />
-            {activationError ? <p className="text-[11px] leading-relaxed text-[#ff8a8d]">{activationError}</p> : null}
-            <Button className="w-full" variant="primary" disabled={signingIn || activationCode.length !== 6} onClick={() => void verify()}>{signingIn ? <Loader2 size={15} className="animate-spin" /> : null} Verify and continue</Button>
-            <Button className="w-full" variant="ghost" disabled={resendAt > 0} onClick={() => void resend()}>{resendAt > 0 ? `Resend code in ${resendAt}s` : 'Resend code'}</Button>
-            <button type="button" onClick={cancelRegistration} className="w-full text-center text-[10px] text-[#7d869d] hover:text-[#ff8a8d]">Use a different Google account</button>
-          </div>
-        </div>
-      </div>
-    )
   }
 
   return (

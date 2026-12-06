@@ -7,10 +7,10 @@ RiftPilot uses verified Google identity, a short-lived access JWT, and a rotatin
 1. The desktop opens Google OAuth with browser state and PKCE.
 2. The API verifies the ID token signature, issuer, audience, algorithms, and `email_verified`.
 3. Identity lookup is by Google `sub`, then case-insensitive normalized email.
-4. A new email gets a pending registration and a 6-digit code. No `users` row exists until verification.
-5. Verification is one transaction: lock the pending row, validate the code, create the user and session, and delete the pending row.
-6. Codes expire in 10 minutes, allow five attempts, and are compared in constant time. Resend has a 60-second cooldown and five sends per hour.
-7. Verified emails link an existing account even when casing or whitespace differs.
+4. A verified email that has no account is inserted as an active user immediately; no pending record or email code is required.
+5. If the verified email already belongs to an account, the Google subject is linked to it and the user signs in.
+6. Disabled accounts are rejected. Deleted accounts are never reused.
+7. The pending-registration storage was removed by `0018_retire_pending_registration.sql`; no login path creates or reads it.
 
 ## Sessions
 
@@ -30,5 +30,5 @@ RiftPilot uses verified Google identity, a short-lived access JWT, and a rotatin
 ## Deliberate boundaries
 
 - The desktop keeps bearer tokens in the OS secure store rather than browser cookies. CSRF cookies are therefore not part of this design.
-- The old registration-invite routes, desktop IPC, Settings card, and email template are retired. The historical table/migration remains only for data compatibility.
+- The registration-invite and activation-code routes, desktop IPC, Settings card, email template, storage tables, and UI are retired.
 - Automatic Riot pick/ban/spell actions are not part of this auth change.

@@ -1,12 +1,12 @@
 import { randomBytes } from 'node:crypto'
 import { createServer, type Server } from 'node:http'
 import { shell } from 'electron'
-import type { AuthResult, GoogleAuthResult } from '@riftpilot/shared'
+import type { AuthResult } from '@riftpilot/shared'
 import type { ServerClient } from './client.ts'
 
 interface PendingSignIn {
   state: string
-  resolve: (auth: GoogleAuthResult) => void
+  resolve: (auth: AuthResult) => void
   reject: (error: Error) => void
   timer: NodeJS.Timeout
   server: Server
@@ -29,7 +29,7 @@ export class GoogleOAuthClient {
     private readonly onAuthenticated?: (auth: AuthResult) => void,
   ) {}
 
-  async signIn(): Promise<GoogleAuthResult> {
+  async signIn(): Promise<AuthResult> {
     if (this.pending) throw new Error('Google sign-in is already in progress.')
     const config = await this.server.serverConfigOrFetch(true)
     if (!config.googleEnabled) {
@@ -57,7 +57,7 @@ export class GoogleOAuthClient {
     startUrl.searchParams.set('return_uri', returnUri)
     startUrl.searchParams.set('state', state)
 
-    return new Promise<GoogleAuthResult>((resolve, reject) => {
+    return new Promise<AuthResult>((resolve, reject) => {
       const timer = setTimeout(() => {
         const pending = this.pending
         this.pending = null
@@ -142,13 +142,13 @@ export class GoogleOAuthClient {
     try {
       const result = await this.server.exchangeDesktopCode(code)
       this.finish(pending, null, result)
-      if ('accessToken' in result) this.onAuthenticated?.(result)
+      this.onAuthenticated?.(result)
     } catch (error) {
       this.finish(pending, error instanceof Error ? error : new Error(String(error)))
     }
   }
 
-  private finish(pending: PendingSignIn, error: Error | null, auth?: GoogleAuthResult): void {
+  private finish(pending: PendingSignIn, error: Error | null, auth?: AuthResult): void {
     if (this.pending === pending) this.pending = null
     clearTimeout(pending.timer)
     pending.server.close()
