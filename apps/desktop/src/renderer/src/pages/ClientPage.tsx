@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { Activity, Gamepad2, Loader2, LockKeyhole, RefreshCw } from 'lucide-react'
+import { Gamepad2, Loader2, RefreshCw, ShieldCheck, Sparkles, Wifi } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAppStore } from '../store/app-store'
 import { Badge } from '../components/ui/Badge'
@@ -13,26 +12,23 @@ export function ClientPage() {
   const bridge = useAppStore((state) => state.bridge)
   const setBridge = useAppStore((state) => state.setBridge)
   const [refreshing, setRefreshing] = useState(false)
-  const { data: events, refetch } = useQuery({
-    queryKey: ['client-events'],
-    queryFn: () => window.riftpilot.bridge.events(80),
-    refetchInterval: 5000,
-  })
 
   const refresh = async () => {
     setRefreshing(true)
     try {
       const state = await window.riftpilot.bridge.refresh()
       setBridge(state)
-      await refetch()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Refresh failed')
+      toast.error(error instanceof Error ? error.message : 'Could not check the client.')
     } finally {
       setRefreshing(false)
     }
   }
 
-  const detected = Boolean(bridge?.process.riotClientDetected || bridge?.process.leagueClientDetected)
+  const riot = Boolean(bridge?.process.riotClientDetected)
+  const league = Boolean(bridge?.process.leagueClientDetected)
+  const detected = riot || league
+  const checked = bridge?.process.checkedAt ? format(new Date(bridge.process.checkedAt), 'h:mm a') : 'Not checked yet'
 
   return (
     <div className="space-y-5">
@@ -40,74 +36,67 @@ export function ClientPage() {
         <div className="absolute -right-10 -top-16 h-56 w-56 rounded-full bg-[#57e2c2]/10 blur-3xl" />
         <div className="relative flex flex-wrap items-end justify-between gap-4">
           <div>
-            <Badge tone={detected ? 'teal' : 'outline'}>{detected ? 'Local process detected' : 'No local process'}</Badge>
-            <h1 className="mt-3 font-display text-3xl font-black tracking-[-0.055em] text-white">Game client status</h1>
+            <Badge tone={detected ? 'teal' : 'outline'}>{detected ? 'Client found' : 'Waiting for your client'}</Badge>
+            <h1 className="mt-3 font-display text-3xl font-black tracking-[-0.055em] text-white">Your game, connected.</h1>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#a8adc2]">
-              Riot Client, League Client, backend, and live feed.
+              RiftPilot watches the Riot Client on this device so your session details are ready when you are.
             </p>
           </div>
-          <Button variant="secondary" onClick={() => void refresh()} disabled={refreshing}>{refreshing ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />} Refresh detection</Button>
+          <Button variant="secondary" onClick={() => void refresh()} disabled={refreshing}>
+            {refreshing ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />} Check again
+          </Button>
         </div>
       </section>
 
-      <Card>
-        <CardHeader><div><CardTitle>System state</CardTitle><p className="mt-1 text-[11px] text-[#8b94ab]">Local client, backend, and live feed in one place.</p></div><Activity size={16} className="text-[#57e2c2]" /></CardHeader>
-        <CardContent className="divide-y divide-white/[0.055] pt-1">
-          <StatusLine label="Riot Client" detail={bridge?.process.riotClientDetected ? "Process visible" : "Not running"} tone={bridge?.process.riotClientDetected ? "ok" : "off"} />
-          <StatusLine label="League Client" detail={bridge?.process.leagueClientDetected ? "Process visible" : "Not running"} tone={bridge?.process.leagueClientDetected ? "ok" : "off"} />
-          <StatusLine label="Backend" detail={bridge?.api.reachable ? `${bridge.api.latencyMs}ms response` : "Unreachable"} tone={bridge?.api.reachable ? "ok" : "error"} />
-          <StatusLine label="Live feed" detail={bridge?.api.sseConnected ? "Connected" : "Reconnecting"} tone={bridge?.api.sseConnected ? "ok" : "waiting"} pulse={Boolean(bridge?.api.sseConnected)} />
-        </CardContent>
-      </Card>
+      <div className="grid grid-cols-3 gap-3 max-lg:grid-cols-1">
+        <StatusCard title="Riot Client" detail={riot ? 'Running on this device' : 'Start the Riot Client'} active={riot} />
+        <StatusCard title="League Client" detail={league ? 'Ready for your next game' : 'Waiting for League'} active={league} />
+        <StatusCard title="RiftPilot" detail={bridge?.api.reachable ? 'Cloud connected' : 'Reconnecting'} active={Boolean(bridge?.api.reachable)} />
+      </div>
 
-      <div className="grid grid-cols-[1.1fr_0.9fr] gap-5 max-xl:grid-cols-1">
+      <div className="grid grid-cols-[1.15fr_0.85fr] gap-5 max-xl:grid-cols-1">
         <Card>
-          <CardHeader><div><CardTitle>Detected clients</CardTitle><p className="mt-1 text-[11px] text-[#7d869d]">Process names and local install hints.</p></div><Gamepad2 size={16} className="text-[#57e2c2]" /></CardHeader>
+          <CardHeader><div><CardTitle>Your local session</CardTitle><p className="mt-1 text-[11px] text-[#8b94ab]">A quiet check of what is available on this device.</p></div><Gamepad2 size={16} className="text-[#57e2c2]" /></CardHeader>
           <CardContent className="space-y-3 pt-3">
-            <Row label="Platform" value={bridge?.process.platform ?? 'unknown'} />
-            <Row label="Last check" value={bridge?.process.checkedAt ? format(new Date(bridge.process.checkedAt), 'h:mm:ss a') : 'Not checked'} />
-            <Row label="Processes" value={bridge?.process.processes.length ? bridge.process.processes.join(', ') : 'None visible'} />
-            <Row label="Install hints" value={bridge?.process.installHints.length ? bridge.process.installHints.join(', ') : 'None'} />
-            <div className="rounded-xl border border-white/[0.06] bg-white/[0.018] p-3 text-[10px] leading-relaxed text-[#858da4]">
-              <div className="flex items-center gap-1.5 font-bold uppercase tracking-[0.12em] text-[#57e2c2]"><Activity size={11} /> Match feed</div>
-              <p className="mt-1">{detected ? 'Rift Client is running. No live match session is attached yet.' : 'Start Riot Client to enable local session checks.'}</p>
+            <SessionRow label="Riot Client" value={riot ? 'Connected' : 'Not found'} active={riot} />
+            <SessionRow label="League Client" value={league ? 'Connected' : 'Not found'} active={league} />
+            <SessionRow label="Last checked" value={checked} active />
+            <div className="rounded-xl border border-[#57e2c2]/12 bg-[#57e2c2]/[0.04] p-3">
+              <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.12em] text-[#57e2c2]"><Sparkles size={11} /> {league ? 'Ready for game data' : 'One step away'}</div>
+              <p className="mt-1.5 text-[11px] leading-relaxed text-[#a8adc2]">
+                {league ? 'Your League client is open. RiftPilot will refresh your local session as soon as there is something new.' : 'Open the Riot Client and sign in to League. RiftPilot will find it automatically.'}
+              </p>
             </div>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader><div><CardTitle>Adapters</CardTitle><p className="mt-1 text-[11px] text-[#7d869d]">Every adapter reports its real state.</p></div><Activity size={16} className="text-[#ff8a8d]" /></CardHeader>
+          <CardHeader><div><CardTitle>Made for your account</CardTitle><p className="mt-1 text-[11px] text-[#8b94ab]">Private by default.</p></div><ShieldCheck size={16} className="text-[#57e2c2]" /></CardHeader>
           <CardContent className="space-y-2 pt-3">
-            {(bridge?.adapters ?? []).filter((adapter) => adapter.id !== 'official-riot-api').map((adapter) => (
-              <div key={adapter.id} className="rounded-xl border border-white/[0.055] bg-white/[0.018] p-3">
-                <div className="flex items-center justify-between gap-2"><span className="text-[11px] font-semibold text-white">{adapter.name}</span><Badge tone={adapter.state === 'healthy' ? 'teal' : adapter.state === 'error' ? 'rose' : 'outline'}>{adapter.state.replaceAll('_', ' ')}</Badge></div>
-                <p className="mt-1 text-[10px] leading-relaxed text-[#7d869d]">{adapter.detail}</p>
-              </div>
-            ))}
+            <Feature icon={<Wifi size={13} />} title="Always in sync" detail="Your session state updates without hunting through menus." />
+            <Feature icon={<Gamepad2 size={13} />} title="Your client, your control" detail="RiftPilot observes the local client and never touches your game input." />
+            <Feature icon={<ShieldCheck size={13} />} title="No Riot password" detail="Riot credentials stay in Riot's own client. RiftPilot never asks for them." />
           </CardContent>
         </Card>
       </div>
-
-      <Card>
-        <CardHeader><div><CardTitle>Recent events</CardTitle><p className="mt-1 text-[11px] text-[#7d869d]">Client and API events.</p></div><LockKeyhole size={15} className="text-[#57e2c2]" /></CardHeader>
-        <CardContent className="max-h-72 space-y-1 overflow-y-auto pt-3">
-          {(events ?? []).length ? (events ?? []).map((event) => (
-            <div key={event.id} className="flex items-start gap-2 rounded-lg border border-white/[0.04] bg-white/[0.012] px-2.5 py-2">
-              <span className={event.level === 'error' ? 'mt-1 h-1.5 w-1.5 rounded-full bg-[#ff5a5f]' : event.level === 'success' ? 'mt-1 h-1.5 w-1.5 rounded-full bg-[#57e2c2]' : 'mt-1 h-1.5 w-1.5 rounded-full bg-[#68718a]'} />
-              <span className="font-mono text-[9px] text-[#626b82]">{format(new Date(event.timestamp), 'HH:mm:ss')}</span>
-              <span className="text-[10px] text-[#a8adc2]">{event.message}</span>
-            </div>
-          )) : <div className="py-8 text-center text-[11px] text-[#7d869d]">No events yet. Refresh detection to check the local client.</div>}
-        </CardContent>
-      </Card>
     </div>
   )
 }
 
-function StatusLine({ label, detail, tone, pulse = false }: { label: string; detail: string; tone: 'ok' | 'waiting' | 'off' | 'error'; pulse?: boolean }) {
-  return <div className="flex items-center gap-3 py-3"><StatusDot tone={tone} pulse={pulse} /><div className="min-w-0 flex-1"><div className="text-[12px] font-semibold text-white">{label}</div><div className="mt-0.5 text-[10px] text-[#8b94ab]">{detail}</div></div><span className="text-[10px] capitalize text-[#8b94ab]">{tone === 'ok' ? 'Healthy' : tone === 'waiting' ? 'Waiting' : tone === 'error' ? 'Offline' : 'Off'}</span></div>
+function StatusCard({ title, detail, active }: { title: string; detail: string; active: boolean }) {
+  return (
+    <div className="rounded-2xl border border-white/[0.07] bg-[#101827] p-4">
+      <div className="flex items-center justify-between"><span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#7d869d]">{title}</span><StatusDot tone={active ? 'ok' : 'off'} pulse={active} /></div>
+      <div className="mt-3 text-[13px] font-semibold text-white">{active ? 'Connected' : 'Waiting'}</div>
+      <div className="mt-0.5 text-[10px] text-[#8b94ab]">{detail}</div>
+    </div>
+  )
 }
 
-function Row({ label, value }: { label: string; value: string }) {
-  return <div className="flex items-center justify-between gap-3 rounded-lg border border-white/[0.05] bg-white/[0.015] px-2.5 py-2 text-[10px]"><span className="shrink-0 text-[#7d869d]">{label}</span><span className="truncate text-right font-medium text-[#9ba3b8]">{value}</span></div>
+function SessionRow({ label, value, active }: { label: string; value: string; active: boolean }) {
+  return <div className="flex items-center justify-between gap-3 rounded-lg border border-white/[0.05] bg-white/[0.015] px-3 py-2.5"><span className="text-[11px] text-[#8b94ab]">{label}</span><span className={`flex items-center gap-2 text-[11px] font-semibold ${active ? 'text-[#d9f9f0]' : 'text-[#8b94ab]'}`}><span className={`h-1.5 w-1.5 rounded-full ${active ? 'bg-[#57e2c2]' : 'bg-[#596176]'}`} />{value}</span></div>
+}
+
+function Feature({ icon, title, detail }: { icon: React.ReactNode; title: string; detail: string }) {
+  return <div className="flex gap-2.5 rounded-xl border border-white/[0.045] bg-white/[0.012] p-3"><div className="mt-0.5 text-[#57e2c2]">{icon}</div><div><div className="text-[11px] font-semibold text-white">{title}</div><p className="mt-0.5 text-[10px] leading-relaxed text-[#7d869d]">{detail}</p></div></div>
 }

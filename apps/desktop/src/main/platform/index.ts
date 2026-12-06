@@ -52,6 +52,8 @@ function defaultLockfiles(platform: NodeJS.Platform, home: string, env: NodeJS.P
     values.push(
       '/Applications/League of Legends.app/Contents/LoL/lockfile',
       '/Users/Shared/Riot Games/Metadata/League of Legends/lockfile',
+      '/Users/Shared/Riot Games/Metadata/league_of_legends.live/league_of_legends.live.lockfile',
+      '/Users/Shared/Riot Games/Metadata/league_of_legends.live.game_patch/league_of_legends.live.game_patch.lockfile',
       '/Users/Shared/Riot Games/Metadata/Riot Client/lockfile',
       path.join(home, 'Library', 'Application Support', 'Riot Games', 'League of Legends', 'lockfile'),
     )
