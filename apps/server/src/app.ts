@@ -141,7 +141,7 @@ export async function buildServer(options: BuildServerOptions): Promise<{ app: F
     return {
       status: dbOk && redisHealth.ok ? 'ok' : 'degraded',
       service: 'riftpilot-api',
-      version: '0.4.3',
+      version: '0.4.4',
       uptimeSeconds: Math.floor(process.uptime()),
       latencyMs: Date.now() - started,
       checks: {

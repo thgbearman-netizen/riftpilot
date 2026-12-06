@@ -21,9 +21,9 @@ RiftPilot has two parts: the desktop client and the local API. The client requir
    curl -sS https://api-production-ced1b700.up.railway.app/health
    ```
 5. Install the app:
-   - Download from [GitHub Releases](https://github.com/thgbearman-netizen/riftpilot/releases/tag/v0.4.3).
-   - Apple Silicon: `RiftPilot-0.4.3-mac-arm64.dmg`
-   - Intel: `RiftPilot-0.4.3-mac-x64.dmg`
+   - Download from [GitHub Releases](https://github.com/thgbearman-netizen/riftpilot/releases/tag/v0.4.4).
+   - Apple Silicon: `RiftPilot-0.4.4-mac-arm64.dmg`
+   - Intel: `RiftPilot-0.4.4-mac-x64.dmg`
 6. Launch RiftPilot and sign in with Google.
 7. Existing accounts sign in directly. A new verified Google identity creates the account immediately and opens the app.
 
@@ -50,9 +50,9 @@ Local builds are not Developer ID signed. For distribution:
 
 1. Start the backend and make sure the Windows host can reach the API URL.
 2. Install:
-   - Download from [GitHub Releases](https://github.com/thgbearman-netizen/riftpilot/releases/tag/v0.4.3).
-   - NSIS: `RiftPilot-0.4.3-x64-setup.exe`
-   - Portable: `RiftPilot-0.4.3-x64-portable.exe`
+   - Download from [GitHub Releases](https://github.com/thgbearman-netizen/riftpilot/releases/tag/v0.4.4).
+   - NSIS: `RiftPilot-0.4.4-x64-setup.exe`
+   - Portable: `RiftPilot-0.4.4-x64-portable.exe`
 3. If the API is not on `127.0.0.1:8787`, set `RIFTPILOT_API_URL` for the app process.
 4. Allow the API/WebSocket port through Windows Firewall.
 5. Sign in with Google.

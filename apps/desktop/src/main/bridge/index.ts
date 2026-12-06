@@ -21,7 +21,6 @@ const EMPTY_PROCESS = (): ProcessSnapshot => ({
 
 export class LocalBridge {
   private readonly events = new EventEmitter()
-  private readonly detector = new ProcessDetector()
   private processSnapshot: ProcessSnapshot = EMPTY_PROCESS()
   private health = { ok: false, latencyMs: 0, error: 'Not checked yet' as string | null }
   private lastSyncAt: string | null = null
@@ -36,6 +35,7 @@ export class LocalBridge {
     private readonly realtime: RealtimeClient,
     private readonly appVersion: string,
     private readonly log: (level: 'info' | 'warn' | 'error', message: string) => void,
+    private readonly detector: ProcessDetector = new ProcessDetector(),
   ) {}
 
   private adapters(): AdapterHealth[] {

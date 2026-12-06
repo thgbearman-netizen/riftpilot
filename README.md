@@ -109,10 +109,10 @@ The packaged Mac app at `/Applications/RiftPilot.app` includes `Resources/app-co
 
 ## Installers
 
-Download the latest build from [GitHub Releases](https://github.com/thgbearman-netizen/riftpilot/releases/tag/v0.4.3):
+Download the latest build from [GitHub Releases](https://github.com/thgbearman-netizen/riftpilot/releases/tag/v0.4.4):
 
-- macOS: `RiftPilot-0.4.3-mac-arm64.dmg`, `RiftPilot-0.4.3-mac-x64.dmg`
-- Windows: `RiftPilot-0.4.3-x64-setup.exe`, `RiftPilot-0.4.3-x64-portable.exe`
+- macOS: `RiftPilot-0.4.4-mac-arm64.dmg`, `RiftPilot-0.4.4-mac-x64.dmg`
+- Windows: `RiftPilot-0.4.4-x64-setup.exe`, `RiftPilot-0.4.4-x64-portable.exe`
 - Release assets also include ZIP/DMG blockmaps and checksums are generated in CI.
 
 Local builds are unsigned. macOS distribution needs Developer ID + notarization; Windows needs code signing. See [docs/INSTALL.md](docs/INSTALL.md) for full macOS/Windows steps and the backend dependency requirements.

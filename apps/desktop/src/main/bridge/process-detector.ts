@@ -10,9 +10,12 @@ export class ProcessDetector {
     const records = await this.platform.listProcesses()
     const names = Array.from(new Set(records.map((record) => `${record.name} ${record.commandLine}`.trim()))).slice(0, 40)
     const unique = names.filter((name) => [...RIOT_PATTERNS, ...LEAGUE_PATTERNS].some((pattern) => pattern.test(name)))
+    const lockfiles = this.platform.lockfileCandidates().filter((candidate) => this.platform.pathExists(candidate))
+    const leagueLockfile = lockfiles.some((candidate) => /league of legends/i.test(candidate))
+    const riotLockfile = lockfiles.some((candidate) => /riot client/i.test(candidate))
     return {
-      riotClientDetected: unique.some((name) => RIOT_PATTERNS.some((pattern) => pattern.test(name))),
-      leagueClientDetected: unique.some((name) => LEAGUE_PATTERNS.some((pattern) => pattern.test(name))),
+      riotClientDetected: riotLockfile || unique.some((name) => RIOT_PATTERNS.some((pattern) => pattern.test(name))),
+      leagueClientDetected: leagueLockfile || unique.some((name) => LEAGUE_PATTERNS.some((pattern) => pattern.test(name))),
       checkedAt: new Date().toISOString(),
       platform: this.platform.id,
       processes: unique.slice(0, 20),

@@ -124,7 +124,8 @@ describe('local bridge diagnostics', () => {
     const realtime = {
       status: () => ({ connected: true, lastEventId: 4, lastEventAt: new Date().toISOString(), reconnects: 1, error: null }),
     }
-    const bridge = new LocalBridge(server as never, realtime as never, '0.2.0', () => undefined)
+    const detector = { detect: async () => ({ riotClientDetected: false, leagueClientDetected: false, checkedAt: new Date().toISOString(), platform: 'darwin' as const, processes: [], installHints: [] }) }
+    const bridge = new LocalBridge(server as never, realtime as never, '0.2.0', () => undefined, detector as never)
     const state = await bridge.refresh()
     expect(state.mode).toBe('API')
     expect(state.connected).toBe(true)

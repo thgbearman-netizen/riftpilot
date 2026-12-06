@@ -43,6 +43,18 @@ describe('platform process parsing', () => {
     expect(calls[0]!.args.join(' ')).not.toContain('wmic')
   })
 
+  it('detects Riot and League from live lockfile candidates when ps is unavailable', async () => {
+    const adapter = createPlatformAdapter({
+      platform: 'darwin',
+      env: {},
+      exists: (candidate) => candidate.endsWith('/Users/Shared/Riot Games/Metadata/Riot Client/lockfile') || candidate.endsWith('/Users/Shared/Riot Games/Metadata/League of Legends/lockfile'),
+      async exec() { return { stdout: '' } },
+    })
+    const snapshot = await new ProcessDetector(adapter).detect()
+    expect(snapshot.riotClientDetected).toBe(true)
+    expect(snapshot.leagueClientDetected).toBe(true)
+  })
+
   it('honors manual lockfile overrides and detects Riot processes', async () => {
     const adapter = createPlatformAdapter({ platform: 'darwin', env: { LCU_LOCKFILE_PATH: '/tmp/custom/lockfile' }, exists: () => false })
     expect(adapter.lockfileCandidates()).toContain('/tmp/custom/lockfile')
