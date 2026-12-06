@@ -13,7 +13,7 @@ const PAGES: Record<string, { title: string; eyebrow?: string; description?: str
   '/friends': { title: 'Friends', eyebrow: 'Social', description: 'Friends and requests.' },
   '/messages': { title: 'Direct Messages', eyebrow: 'Social', description: 'Private conversations.' },
   '/communities': { title: 'Communities', eyebrow: 'Social', description: 'Your communities and channels.' },
-  '/client': { title: 'Game Client', eyebrow: 'Local', description: 'Game process status.' },
+  '/client': { title: 'Client', eyebrow: 'Local', description: 'Live client and autopilot.' },
   '/settings': { title: 'Settings', eyebrow: 'Account', description: 'Profile, notifications, privacy, and sessions.' },
   '/matches': { title: 'Match History', eyebrow: 'Review', description: 'Your cached matches.' },
   '/analyst': { title: 'Match Review', eyebrow: 'Review', description: 'Your last ten matches.' },

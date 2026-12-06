@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { RiftPilotApi } from '@shared/api'
-import type { BridgeState } from '@shared/types'
+import type { BridgeState, LcuAutomationState } from '@shared/types'
 import type { RealtimeStatus } from '@shared/server-api'
 
 const invoke = <T>(channel: string, payload?: unknown): Promise<T> =>
@@ -40,6 +40,10 @@ const api: RiftPilotApi = {
   },
   lcu: {
     snapshot: () => invoke('lcu:snapshot'),
+    automation: () => invoke('lcu:automation'),
+    updateAutomation: (patch) => invoke('lcu:automation-update', patch),
+    action: (action) => invoke('lcu:action', action),
+    onAutomation: (listener) => subscribe<LcuAutomationState>('lcu:automation', listener),
   },
   riot: {
     accounts: () => invoke('riot:accounts'),

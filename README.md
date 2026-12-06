@@ -15,6 +15,8 @@ RiftPilot is a working Electron desktop client and stateless Fastify backend. It
 - Receive live messages, typing/presence events, notifications, and reconnect safely.
 - Join voice rooms on the local network with a two-way WebRTC path.
 - Review Riot match data and saved rune presets when a backend Riot key is configured.
+- Opt in to the local LCU autopilot for auto accept, priority pick/ban, champion runes, queue start, post-game exit, and an OS-level AFK guard. Leaver/dodge penalties are surfaced as badges.
+- Use one unified Client surface for live profile, recent matches, friends, mastery, champion picker, queue control, and the autopilot controls.
 - Inspect backend, gateway, local process, and live-feed status in one place.
 
 ## Product tour
@@ -126,6 +128,7 @@ Local builds are unsigned. macOS distribution needs Developer ID + notarization;
 - [Architecture](docs/ARCHITECTURE.md)
 - [Security](docs/SECURITY.md)
 - [Riot integration boundary](docs/RIOT_INTEGRATION.md)
+- [LCU autopilot](docs/LCU_AUTOMATION.md)
 - [Implementation tickets](docs/TICKETS.md)
 - [Roadmap](docs/ARCHITECTURE_ROADMAP.md)
 
@@ -137,6 +140,24 @@ pnpm test
 pnpm build
 ```
 
+The desktop checks can also run directly from the local toolchain when the workspace pnpm install is blocked by `ERR_PNPM_EXOTIC_SUBDEP`:
+
+```bash
+cd apps/desktop
+./node_modules/.bin/tsc --noEmit -p tsconfig.node.json
+./node_modules/.bin/tsc --noEmit -p tsconfig.web.json
+./node_modules/.bin/electron-vite build
+```
+
+Real local-client smoke check (client must be running):
+
+```bash
+node --experimental-transform-types scripts/live-lcu-check.mjs
+node --experimental-transform-types scripts/live-lcu-check.mjs --nudge
+```
+
+The second command performs a real AFK cursor/right-click attempt only while the League game process is in progress. It is not part of CI.
+
 The server tests use the Docker test database. E2E uses a separate local server and a fake Google verifier only in test mode; production sign-in remains Google OIDC.
 
 ## Current boundaries
@@ -144,7 +165,7 @@ The server tests use the Docker test database. E2E uses a separate local server 
 - Voice is local-network WebRTC; LiveKit/coturn is not deployed.
 - Uploads use base64 + local disk; S3/R2 presigned uploads and scanning are pending.
 - Full bitfield/overwrite enforcement, role-management UI, and the full permission matrix are still in progress.
-- Riot's unsupported local League Client API is not used. Auto pick/ban/rune application is not implemented.
+- Riot's unsupported local League Client API is used only for the optional, local-only autopilot. The master arm is off by default; auto accept, pick, ban, queue, and post-game exit are opt-in. Rune application is not implemented. See [docs/LCU_AUTOMATION.md](docs/LCU_AUTOMATION.md).
 - Firebase Hosting is a static status page only; backend is not hosted there.
 
 ## Contributing

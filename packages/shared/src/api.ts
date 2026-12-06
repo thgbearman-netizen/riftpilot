@@ -16,6 +16,10 @@ import type {
   Friend,
   FriendRequest,
   LinkRiotAccountInput,
+  LcuActionResult,
+  LcuAutomationConfig,
+  LcuAutomationState,
+  LcuManualAction,
   LcuSnapshot,
   Match,
   Message,
@@ -81,6 +85,10 @@ export interface RiftPilotApi {
   }
   lcu: {
     snapshot(): Promise<LcuSnapshot>
+    automation(): Promise<LcuAutomationState>
+    updateAutomation(patch: Partial<LcuAutomationConfig>): Promise<LcuAutomationState>
+    action(action: LcuManualAction): Promise<LcuActionResult>
+    onAutomation(listener: (state: LcuAutomationState) => void): () => void
   }
   riot: {
     accounts(): Promise<{ accounts: RiotAccount[]; activeAccountId: string | null; riotEnabled: boolean }>

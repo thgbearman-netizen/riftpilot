@@ -18,7 +18,7 @@ const primary = [
   { label: 'Communities', path: '/communities', icon: RiftCommunityIcon },
 ]
 
-const utility = [{ label: 'Game Client', path: '/client', icon: RiftClientIcon }]
+const utility = [{ label: 'Client', path: '/client', icon: RiftClientIcon }] as unknown as typeof primary
 
 const statuses = [
   { id: 'online', label: 'Online', color: 'bg-teal' },
@@ -71,7 +71,7 @@ export function NavRail() {
       <div className="flex flex-col items-center gap-1.5">{primary.map(renderItem)}</div>
       <div className="my-3 flex items-center gap-1">
         <span className="h-px w-5 bg-white/[0.06]" />
-        <span className="text-[8px] font-bold uppercase tracking-widest text-ghost/50">Client</span>
+        <span className="text-[8px] font-bold uppercase tracking-widest text-ghost/50">Local</span>
         <span className="h-px w-5 bg-white/[0.06]" />
       </div>
       <div className="flex flex-col items-center gap-1.5">{utility.map(renderItem)}</div>

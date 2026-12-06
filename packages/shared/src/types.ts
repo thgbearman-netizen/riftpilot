@@ -100,6 +100,12 @@ export interface LcuSummoner { gameName: string; tagLine: string; puuid: string;
 export interface LcuRank { tier: string; division: string; leaguePoints: number; wins: number; losses: number; queue: string }
 export interface LcuMastery { championId: number; level: number; points: number; highestGrade: string }
 export interface LcuMatch { gameId: number; championId: number; win: boolean; kills: number; deaths: number; assists: number; queueId: number; durationSeconds: number; playedAt: string }
+export interface LcuFriend { name: string; tag: string; availability: string; gameStatus: string; championId: number }
+export interface LcuChampSelect { active: boolean; timeLeft: number; myPick: number; myBan: number; bans: number[]; myTeam: Array<{ position: string; championId: number }> }
+export interface LcuLobby { queueId: number; isCustom: boolean; members: number; invitations: number }
+export interface LcuRewards { championShards: number; keys: number; chests: number; orbs: number; total: number }
+export interface LcuMissions { available: number; completed: number }
+
 export interface LcuSnapshot {
   connected: boolean
   checkedAt: string
@@ -107,11 +113,143 @@ export interface LcuSnapshot {
   rank: LcuRank | null
   mastery: LcuMastery[]
   ownedChampions: number
+  ownedChampionIds: number[]
   currencies: { rp: number | null; blueEssence: number | null }
   matches: LcuMatch[]
   phase: string
   region: string | null
+  friends: LcuFriend[]
+  lobby: LcuLobby | null
+  champSelect: LcuChampSelect | null
+  readyCheck: { state: string; playerResponse: string } | null
+  rewards: LcuRewards
+  missions: LcuMissions
   update: RiotUpdateState
+  gameProcess: LcuGameProcess
+}
+
+export interface LcuGameProcess {
+  running: boolean
+  pid: number | null
+  path: string | null
+  gameId: number | null
+  detectedAt: string | null
+}
+
+export interface LcuChampSelectAction {
+  id: number
+  actorCellId: number
+  championId: number
+  completed: boolean
+  isInProgress: boolean
+  type: string
+  pickTurn: number
+}
+
+export interface LcuRuneOverride {
+  primaryStyleId: number
+  subStyleId: number
+  selectedPerkIds: number[]
+}
+
+export interface LcuRunePage {
+  id: number
+  name: string
+  current: boolean
+  isActive: boolean
+  isTemporary: boolean
+  isValid: boolean
+  primaryStyleId: number
+  subStyleId: number
+  selectedPerkIds: number[]
+  recommendationChampionId: number | null
+  runeRecommendationId: string | null
+}
+
+export interface LcuLiveChampSelect {
+  active: boolean
+  localPlayerCellId: number
+  phase: string
+  timeLeft: number
+  totalTime: number
+  actions: LcuChampSelectAction[]
+  myTeam: Array<{ cellId: number; summonerId: number; championId: number; assignedPosition: string }>
+  theirTeam: Array<{ cellId: number; summonerId: number; championId: number; assignedPosition: string }>
+  bans: number[]
+  pickableChampionIds: number[]
+}
+
+export interface LcuAutomationConfig {
+  enabled: boolean
+  autoAccept: boolean
+  autoPick: boolean
+  autoBan: boolean
+  autoQueue: boolean
+  autoRunes: boolean
+  afkGuard: boolean
+  afkIntervalMs: number
+  afkClickX: number
+  afkClickY: number
+  autoExit: boolean
+  exitOnWin: boolean
+  exitOnLoss: boolean
+  queueId: number
+  pickChampionIds: number[]
+  banChampionIds: number[]
+  runeOverrides: Record<string, LcuRuneOverride>
+  acceptDelayMs: number
+  actionDelayMs: number
+  exitDelayMs: number
+}
+
+export interface LcuAutomationAction {
+  id: string
+  at: string
+  kind: 'accept' | 'pick' | 'ban' | 'runes' | 'afk' | 'queue' | 'leave' | 'exit' | 'info' | 'error'
+  ok: boolean
+  detail: string
+}
+
+export interface LcuPenaltyState {
+  active: boolean
+  kind: string
+  message: string
+  remainingSeconds: number | null
+}
+
+export interface LcuAutomationState {
+  enabled: boolean
+  connected: boolean
+  phase: string
+  checkedAt: string
+  config: LcuAutomationConfig
+  game: LcuGameProcess
+  readyCheck: { state: string; playerResponse: string } | null
+  champSelect: LcuLiveChampSelect | null
+  runes: { championId: number; pageId: number; pageName: string; appliedAt: string } | null
+  afk: { enabled: boolean; intervalMs: number; lastNudgeAt: string | null; nudges: number; accessibility: boolean | null; lastResult: string | null } | null
+  penalty: LcuPenaltyState | null
+  lobby: { queueId: number; isCustom: boolean; members: number; inQueue: boolean } | null
+  lastAction: LcuAutomationAction | null
+  recentActions: LcuAutomationAction[]
+  lastError: string | null
+}
+
+export type LcuManualAction =
+  | { type: 'accept-ready-check' }
+  | { type: 'pick'; championId: number }
+  | { type: 'ban'; championId: number }
+  | { type: 'apply-runes'; championId: number }
+  | { type: 'afk-nudge' }
+  | { type: 'queue'; queueId: number }
+  | { type: 'leave-lobby' }
+  | { type: 'start-custom' }
+  | { type: 'close-game' }
+
+export interface LcuActionResult {
+  ok: boolean
+  message: string
+  state: LcuAutomationState
 }
 
 export interface RiotAccount {

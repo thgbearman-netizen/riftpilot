@@ -1,4 +1,4 @@
-import { type BrowserWindow, clipboard, ipcMain, Notification, shell } from 'electron'
+import { app, type BrowserWindow, clipboard, ipcMain, Notification, shell } from 'electron'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import type {
@@ -8,6 +8,8 @@ import type {
   BackendBootstrap,
   CommunityDetail,
   GameDataBootstrap,
+  LcuAutomationConfig,
+  LcuManualAction,
   MessagePage,
   ServerConfig,
 } from '@riftpilot/shared'
@@ -18,6 +20,8 @@ import type { GoogleOAuthClient } from '../server/oauth.ts'
 import type { RealtimeClient } from '../server/realtime.ts'
 import type { LocalBridge } from '../bridge/index.ts'
 import { LcuService } from '../lcu/service.ts'
+import { LcuAutomationService } from '../lcu/automation.ts'
+import { log } from '../logger.ts'
 import {
   accountIdSchema,
   avatarSchema,
@@ -102,6 +106,44 @@ export function registerIpcHandlers(deps: Dependencies): void {
     const window = getWindow()
     if (window && !window.isDestroyed()) window.webContents.send(channel, payload)
   }
+
+  const automation = new LcuAutomationService(lcu, app.getPath('userData'), log, (state) => send('lcu:automation', state))
+  automation.start()
+  app.once('before-quit', () => automation.stop())
+
+  const lcuAutomationPatchSchema = z.object({
+    enabled: z.boolean().optional(),
+    autoAccept: z.boolean().optional(),
+    autoPick: z.boolean().optional(),
+    autoBan: z.boolean().optional(),
+    autoQueue: z.boolean().optional(),
+    autoRunes: z.boolean().optional(),
+    afkGuard: z.boolean().optional(),
+    afkIntervalMs: z.number().int().min(1000).max(120000).optional(),
+    afkClickX: z.number().int().min(0).max(10000).optional(),
+    afkClickY: z.number().int().min(0).max(10000).optional(),
+    autoExit: z.boolean().optional(),
+    exitOnWin: z.boolean().optional(),
+    exitOnLoss: z.boolean().optional(),
+    queueId: z.number().int().min(0).max(9999).optional(),
+    pickChampionIds: z.array(z.number().int().positive()).max(10).optional(),
+    banChampionIds: z.array(z.number().int().positive()).max(10).optional(),
+    runeOverrides: z.record(z.string(), z.object({ primaryStyleId: z.number().int().positive(), subStyleId: z.number().int().positive(), selectedPerkIds: z.array(z.number().int().positive()).length(9) })).optional(),
+    acceptDelayMs: z.number().int().min(0).max(10000).optional(),
+    actionDelayMs: z.number().int().min(0).max(10000).optional(),
+    exitDelayMs: z.number().int().min(0).max(60000).optional(),
+  }).strict()
+  const lcuManualActionSchema = z.discriminatedUnion('type', [
+    z.object({ type: z.literal('accept-ready-check') }),
+    z.object({ type: z.literal('pick'), championId: z.number().int().positive() }),
+    z.object({ type: z.literal('ban'), championId: z.number().int().positive() }),
+    z.object({ type: z.literal('apply-runes'), championId: z.number().int().positive() }),
+    z.object({ type: z.literal('afk-nudge') }),
+    z.object({ type: z.literal('queue'), queueId: z.number().int().min(0).max(9999) }),
+    z.object({ type: z.literal('leave-lobby') }),
+    z.object({ type: z.literal('start-custom') }),
+    z.object({ type: z.literal('close-game') }),
+  ])
 
   const trusted = (event: Electron.IpcMainInvokeEvent): void => {
     const window = getWindow()
@@ -639,6 +681,9 @@ export function registerIpcHandlers(deps: Dependencies): void {
   })
 
   handle('lcu:snapshot', async () => lcu.snapshot())
+  handle('lcu:automation', async () => automation.getState())
+  handle('lcu:automation-update', async (payload) => automation.updateConfig(lcuAutomationPatchSchema.parse(payload ?? {}) as Partial<LcuAutomationConfig>))
+  handle('lcu:action', async (payload) => automation.runAction(lcuManualActionSchema.parse(payload) as LcuManualAction))
 
   handle('window:minimize', async () => getWindow()?.minimize())
   handle('window:toggle-maximize', async () => {

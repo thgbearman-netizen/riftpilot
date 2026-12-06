@@ -14,7 +14,7 @@ import { HomePage } from './pages/HomePage'
 import { FriendsPage } from './pages/FriendsPage'
 import { MessagesPage } from './pages/MessagesPage'
 import { CommunitiesPage } from './pages/CommunitiesPage'
-import { ClientPage } from './pages/ClientPage'
+import { ControllerPage } from './pages/ControllerPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { DiagnosticsPage } from './pages/DiagnosticsPage'
 import { InvitePage } from './pages/InvitePage'
@@ -177,7 +177,8 @@ export function App() {
           <Route path="messages/:conversationId" element={<MessagesPage />} />
           <Route path="communities" element={<CommunitiesPage />} />
           <Route path="communities/:communityId/:channelId" element={<CommunitiesPage />} />
-          <Route path="client" element={<ClientPage />} />
+          <Route path="client" element={<ControllerPage />} />
+          <Route path="controller" element={<Navigate to="/client" replace />} />
           <Route path="invite/:token" element={<InvitePage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="settings/diagnostics" element={<DiagnosticsPage />} />

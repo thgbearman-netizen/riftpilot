@@ -89,3 +89,7 @@ Current voice is local-network WebRTC. TURN/SFU is not deployed; see `docs/TICKE
 
 - macOS: quit RiftPilot and remove `/Applications/RiftPilot.app`; remove `~/Library/Application Support/@riftpilot/desktop` only if you want to clear local session/cache.
 - Windows: uninstall from Apps & Features, or delete the portable executable. Remove the app data directory only if you want to clear local session/cache.
+
+## League install repair loop
+
+If Riot Client repeatedly reports `Repairing` and then `NeedsRepair`, check the filesystem containing `League of Legends.app`. Riot's patcher verifies file metadata and can loop indefinitely when the install lives on **ExFAT** or **NTFS**, especially an external USB volume. Install League on an **APFS** volume (the internal SSD or an APFS-formatted external drive), or use an APFS disk image. Repairing the ExFAT install repeatedly does not fix the loop.
